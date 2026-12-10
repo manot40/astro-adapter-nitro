@@ -1,16 +1,24 @@
 # astro-adapter-nitro
 
-An Astro adapter that builds your site into a [Nitro v3](https://nitro.build) output, so it can deploy through any Nitro preset and run next to other Nitro apps.
+Build your Astro site into a [Nitro](https://nitro.build) server.
 
-On the Node presets it aims for feature parity with `@astrojs/node`. The relevant parts of `@astrojs/node`'s own test suite are ported in `test/integration/node-parity/`.
+Nitro is the server toolkit behind Nuxt, TanStack Start and others. Using it as Astro's adapter gives you:
 
-> Status: in development, not yet published. Requires `astro@^7.4.14` and `nitro@^3.0.261103-rc` (a Nitro release candidate).
+- **One build, many hosts.** Nitro's presets target Node, Bun, Deno and many hosting platforms. You change one option instead of switching Astro adapters.
+- **Nitro's own server routes next to your pages.** Put API handlers in `server/routes/` and they run alongside Astro, in `astro dev` too.
+- **A site you can mount in another server.** The `node-middleware` preset gives you a plain `(req, res)` handler to plug into an existing Node app.
 
-## Install
+On Node it behaves like the official `@astrojs/node` adapter. If you're switching from that adapter, see [MIGRATING.md](./MIGRATING.md).
+
+## Quick start
+
+Install the adapter and Nitro:
 
 ```bash
 pnpm add astro-adapter-nitro nitro
 ```
+
+Add the adapter to your Astro config:
 
 ```js
 // astro.config.mjs
@@ -23,48 +31,96 @@ export default defineConfig({
 });
 ```
 
-`astro build` builds your site as usual, then runs Nitro's build. The output goes to Nitro's output folder (`.output` by default).
+Build and start the server:
 
 ```bash
+pnpm astro build
 node .output/server/index.mjs
 ```
 
-## Options
+The server listens on port 3000 unless you set `PORT`. Everything it needs is in `.output`:
 
-| Option                         | Default              |                                                                                                                             |
-| ------------------------------ | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `preset`                       | `'node-server'`      | Any Nitro preset. The `NITRO_PRESET` environment variable wins.                                                             |
-| `compatibilityDate`            | `'latest'`           | Nitro's compatibility date.                                                                                                 |
-| `bodySizeLimit`                | `1073741824` (1 GiB) | Maximum request body in bytes on Node presets. `0` or `Infinity` turns it off.                                              |
-| `experimentalDisableStreaming` | `false`              | Render pages in one chunk instead of streaming.                                                                             |
-| `staticHeaders`                | `false`              | Send the CSP headers of prerendered pages (needs `security.csp`).                                                           |
-| `nitro`                        | `{}`                 | Extra Nitro config, merged over what the adapter sets. Use it for `traceDeps`, `serverDir`, route rules, storage and so on. |
+```text
+.output/
+├── public/   static files: prerendered pages, images, CSS, JS
+├── server/   the server, with its dependencies traced in
+└── nitro.json
+```
 
-## From `@astrojs/node`
+You can copy `.output` to another machine and run it there without `node_modules`.
 
-| `@astrojs/node`                                         | `astro-adapter-nitro`                                                                                |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `mode: 'standalone'`                                    | `preset: 'node-server'` (default), or `node-cluster`                                                 |
-| `mode: 'middleware'`, `handler(req, res, next, locals)` | `preset: 'node-middleware'`, `middleware(req, res)` from `.output/server/index.mjs`                  |
-| `PORT`, `HOST`                                          | `PORT`/`NITRO_PORT`, `HOST`/`NITRO_HOST`                                                             |
-| `SERVER_CERT_PATH`, `SERVER_KEY_PATH`                   | `NITRO_SSL_CERT`, `NITRO_SSL_KEY`                                                                    |
-| `ASTRO_NODE_AUTOSTART`, `startServer()`                 | Not available. Use `node-middleware` to mount the site in your own server.                           |
-| `dist/client` served by the adapter                     | Nitro public assets in `.output/public` (`node-middleware` does not serve them: serve them yourself) |
-| Sessions default to the filesystem                      | Same on Node presets. Other presets need `session.driver`.                                           |
-| Node image endpoint                                     | Astro's generic image endpoint                                                                       |
+## How it works
 
-Differences you may notice:
+`astro build` runs as usual and writes your site to `dist/`. Then the adapter runs Nitro's build on that output:
 
-- **Unknown paths render `404.astro` in middleware mode.** `@astrojs/node` called `next()` instead.
-- **No Express `locals`.** `middleware(req, res)` takes no `next` or `locals`.
-- **A path outside `base` gets the 404 page.** `@astrojs/node` also served the index at `/` when `base` was set.
-- **A malformed path (`/%E0%A4%A`) is rejected by Nitro's HTTP layer** with a 400 and a JSON body, not the plain-text `Bad request.`.
-- **A default `Content-Type` is spelled `text/plain; charset=utf-8`**, with a space.
-- **On Node presets Astro reads the raw Node request**, as `@astrojs/node` does (for its `allowedDomains`, body limit and client address handling). A Nitro route rule `rewrite` or a Nitro middleware that reads the body does not change what Astro sees.
+- Prerendered pages and assets become Nitro's static files. Nitro serves them directly, and hashed files under `/_astro/` get a one-year immutable cache header.
+- Everything else goes to Astro, which runs inside Nitro's server and renders pages on demand.
 
-## Native and runtime-loaded packages
+The Nitro build runs after every other integration has finished. Files that integrations such as `@astrojs/sitemap` or Pagefind write at the end of the build still end up in `.output/public`.
 
-Nitro bundles your server code and traces the packages it cannot bundle. Packages loaded by a computed name (for example libsql's platform binary) must be listed:
+## Guides
+
+### Deploy somewhere other than Node
+
+Set `preset` to any [Nitro preset](https://nitro.build/deploy):
+
+```js
+adapter: nitro({ preset: 'bun' }),
+```
+
+You can also set the `NITRO_PRESET` environment variable at build time, which takes priority over the option. Your hosting platform may set it for you.
+
+Some things to know:
+
+- `node-server` (the default) and `node-middleware` are tested end to end, and `bun` is tested to build. Other presets, `node-cluster` included, should work but are untested.
+- Astro sessions use the filesystem on Node presets. On other presets, set a `session.driver` in your Astro config if you use sessions.
+
+### Mount the site in your own Node server
+
+Build with the `node-middleware` preset:
+
+```js
+adapter: nitro({ preset: 'node-middleware' }),
+```
+
+`.output/server/index.mjs` then exports a `middleware(req, res)` handler instead of starting a server. This preset doesn't serve static files, so serve `.output/public` yourself, in front of the handler. For example, with Express:
+
+```js
+import express from 'express';
+import { middleware } from './.output/server/index.mjs';
+
+const app = express();
+app.use(express.static('.output/public'));
+app.use(middleware);
+app.listen(3000);
+```
+
+The handler answers every request it gets. A path that matches no page gets your site's 404 page.
+
+### Add Nitro server routes
+
+Point Nitro at a server directory:
+
+```js
+adapter: nitro({ nitro: { serverDir: './server' } }),
+```
+
+Then add routes with Nitro's file-based routing:
+
+```ts
+// server/routes/api/hello.ts
+import { defineHandler } from 'nitro';
+
+export default defineHandler(() => ({ hello: 'nitro' }));
+```
+
+`GET /api/hello` is handled by Nitro, both in the production build and during `astro dev`. In dev, a Nitro dev server runs next to Astro's and gets every request that matches a Nitro route.
+
+Avoid a catch-all route such as `server/routes/[...].ts`. It takes every request, including Astro's pages and, in dev, Vite's own files.
+
+### Ship packages Nitro can't trace
+
+Nitro bundles your server code and copies the packages it can't bundle. A package that loads its files by a name computed at runtime, such as a platform-specific native binary, won't be found. List those packages with `traceDeps`:
 
 ```js
 adapter: nitro({
@@ -72,23 +128,50 @@ adapter: nitro({
 }),
 ```
 
-## Nitro routes in dev
+If the server fails at startup with `Cannot find module`, the missing package belongs in this list.
 
-Set `nitro.serverDir` to use Nitro's own routes (`server/routes/**`) next to Astro. They are built into production and, during `astro dev`, served by a Nitro dev server for any request that matches a Nitro route.
+### Preview a build locally
 
-```js
-adapter: nitro({ nitro: { serverDir: './server' } }),
+```bash
+pnpm astro build
+pnpm astro preview
 ```
 
-A Nitro catch-all route (`routes/[...].ts`) takes every request, in dev (including Vite's own) and in production.
+The preview serves the Nitro output the same way production does, including trailing-slash redirects and Astro's `server.headers`.
 
-## Development
+## Reference
+
+### Options
+
+| Option                         | Default              | Description                                                                                                       |
+| ------------------------------ | -------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `preset`                       | `'node-server'`      | The Nitro preset to build for. `NITRO_PRESET` takes priority.                                                     |
+| `compatibilityDate`            | `'latest'`           | Nitro's compatibility date.                                                                                       |
+| `bodySizeLimit`                | `1073741824` (1 GiB) | Largest request body accepted on Node presets, in bytes. `0` or `Infinity` removes the limit.                     |
+| `experimentalDisableStreaming` | `false`              | Send each page in one piece instead of streaming it.                                                              |
+| `staticHeaders`                | `false`              | Send the Content-Security-Policy headers of prerendered pages. Needs `security.csp` in your Astro config.         |
+| `nitro`                        | `{}`                 | Any other [Nitro config](https://nitro.build/config), merged over the adapter's. For example `traceDeps`, `serverDir`, `routeRules` or `storage`. |
+
+### Environment variables
+
+These are read by the built server at runtime, unless noted.
+
+| Variable                         | Description                                          |
+| -------------------------------- | ---------------------------------------------------- |
+| `PORT` or `NITRO_PORT`           | Port to listen on. Default `3000`.                   |
+| `HOST` or `NITRO_HOST`           | Address to listen on.                                |
+| `NITRO_SSL_CERT`, `NITRO_SSL_KEY` | Serve HTTPS. Each takes a file path or the PEM text. |
+| `NITRO_PRESET`                   | At build time: the preset, overriding `preset`.      |
+
+## Contributing
 
 ```bash
 pnpm install
 pnpm build
 pnpm test
 ```
+
+`playground/` has two example sites that use the adapter from this repo: `blog` (a static blog with MDX, RSS and a sitemap) and `hackernews` (on-demand pages fetching an API). The tests in `test/integration/node-parity/` are ported from `@astrojs/node`'s own test suite.
 
 ## License
 
