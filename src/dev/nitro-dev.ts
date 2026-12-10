@@ -26,7 +26,6 @@ export async function setupNitroDev(
     serverEntry: false,
     preset: 'nitro-dev',
     compatibilityDate: options.compatibilityDate as never,
-    logLevel: options.nitro.logLevel ?? 'warn',
   });
   const devServer = createDevServer(nitro);
   await prepare(nitro);
