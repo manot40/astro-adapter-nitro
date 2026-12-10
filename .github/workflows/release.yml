@@ -33,8 +33,8 @@ jobs:
           fi
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
       - run: pnpm build
+      - run: pnpm typecheck
       - run: pnpm test
 
       # pnpm pack replaces the catalog: and workspace: versions in package.json.

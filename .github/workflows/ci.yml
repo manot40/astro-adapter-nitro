@@ -24,6 +24,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm fmt:check
+      # Integration tests import the built package, so typecheck needs dist/.
+      - run: pnpm build
       - run: pnpm typecheck
 
   test:
