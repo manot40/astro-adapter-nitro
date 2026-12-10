@@ -21,6 +21,8 @@ test('base is kept', () => {
   expect(resolveStaticRedirect('GET', '/docs/about/', '', d)).toBe('/docs/about');
   expect(resolveStaticRedirect('GET', '/docs/', '', d)).toBe('/docs');
   expect(resolveStaticRedirect('GET', '/docs', '', data({ base: '/docs', trailingSlash: 'always' }))).toBe('/docs/');
+  expect(resolveStaticRedirect('GET', '/docs', '', d)).toBeUndefined();
+  expect(resolveStaticRedirect('GET', '/docs/', '', data({ base: '/docs', trailingSlash: 'always' }))).toBeUndefined();
   expect(resolveStaticRedirect('GET', '/about/', '', d)).toBeUndefined();
   expect(resolveStaticRedirect('GET', '/docsabout/', '', d)).toBeUndefined();
 });

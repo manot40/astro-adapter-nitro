@@ -1,0 +1,94 @@
+import { spawn } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import http from 'node:http';
+import { createServer, type AddressInfo } from 'node:net';
+import { fileURLToPath } from 'node:url';
+import { build } from 'astro';
+import createIntegration from '../../dist/index.mjs';
+import type { UserOptions } from '../../src/types.ts';
+
+export function fixtureRoot(name: string): string {
+  return fileURLToPath(new URL(`../fixtures/${name}/`, import.meta.url));
+}
+
+/** Builds a fixture. `variant` keeps outputs of differently configured builds apart. */
+export async function buildFixture(
+  name: string,
+  options: UserOptions = {},
+  variant = 'default',
+): Promise<{ root: string; outputDir: string }> {
+  const root = fixtureRoot(name);
+  const outDir = `./dist/${variant}/`;
+  await build({
+    root,
+    outDir,
+    logLevel: 'warn',
+    adapter: createIntegration({
+      ...options,
+      nitro: { ...options.nitro, output: { dir: `./.output/${variant}`, ...options.nitro?.output } } as UserOptions['nitro'],
+    }),
+  } as Parameters<typeof build>[0]);
+  const info = JSON.parse(await readFile(new URL(`${outDir}astro-adapter-nitro.json`, `file://${root}`), 'utf8'));
+  return { root, outputDir: info.outputDir };
+}
+
+export async function freePort(): Promise<number> {
+  return new Promise((resolve) => {
+    const srv = createServer();
+    srv.listen(0, '127.0.0.1', () => {
+      const { port } = srv.address() as AddressInfo;
+      srv.close(() => resolve(port));
+    });
+  });
+}
+
+export async function startNodeServer(outputDir: string): Promise<{ url: string; output: () => string; stop(): Promise<void> }> {
+  const port = await freePort();
+  const env: NodeJS.ProcessEnv = { ...process.env, PORT: String(port), HOST: '127.0.0.1' };
+  delete env.NITRO_PORT;
+  delete env.NITRO_HOST;
+  const child = spawn(process.execPath, [`${outputDir}/server/index.mjs`], {
+    env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let output = '';
+  child.stdout.on('data', (d) => (output += d));
+  child.stderr.on('data', (d) => (output += d));
+  const url = `http://127.0.0.1:${port}`;
+  const deadline = Date.now() + 15_000;
+  for (;;) {
+    if (child.exitCode !== null) throw new Error(`Server exited early:\n${output}`);
+    try {
+      await fetch(url, { redirect: 'manual' });
+      break;
+    } catch {
+      if (Date.now() > deadline) throw new Error(`Server did not start:\n${output}`);
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
+  return {
+    url,
+    output: () => output,
+    stop: () =>
+      new Promise<void>((resolve) => {
+        if (child.exitCode !== null) return resolve();
+        child.once('exit', () => resolve());
+        child.kill('SIGTERM');
+      }),
+  };
+}
+
+/** A raw request, for paths `fetch` would normalize or reject. */
+export function rawGet(url: string, path: string, headers: Record<string, string> = {}) {
+  const { hostname, port } = new URL(url);
+  return new Promise<{ status: number; headers: http.IncomingHttpHeaders; body: string }>((resolve, reject) => {
+    const req = http.request({ hostname, port, path, method: 'GET', headers }, (res) => {
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (c) => (body += c));
+      res.on('end', () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body }));
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}

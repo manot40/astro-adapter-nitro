@@ -35,7 +35,7 @@ export function resolveStaticRedirect(
   } catch {
     return undefined;
   }
-  const hasSlash = decoded.endsWith('/');
+  const hasSlash = pathname.endsWith('/');
   const page = decoded.length > 1 ? decoded.replace(/\/+$/, '') : '/';
   if (!data.pages.includes(page)) return undefined;
 

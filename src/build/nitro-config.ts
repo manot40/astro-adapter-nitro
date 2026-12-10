@@ -49,9 +49,8 @@ export function createNitroConfig(options: ResolvedOptions, ctx: AstroBuildConte
     preset: options.preset,
     compatibilityDate: options.compatibilityDate as NitroConfig['compatibilityDate'],
     serverEntry: { handler: ctx.serverEntry },
-    noPublicDir: true,
     publicAssets: [
-      { dir: ctx.clientDir, baseURL: base },
+      { dir: ctx.clientDir, baseURL: base, fallthrough: true },
       { dir: join(ctx.clientDir, '_astro'), baseURL: joinURL(base, '_astro'), maxAge: IMMUTABLE_MAX_AGE },
       ...(user.publicAssets ?? []),
     ],

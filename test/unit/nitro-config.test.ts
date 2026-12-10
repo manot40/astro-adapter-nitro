@@ -17,13 +17,12 @@ test('sets serverEntry, preset and rootDir', () => {
   expect(config.serverEntry).toEqual({ handler: '/site/dist/server/entry.mjs' });
   expect(config.preset).toBe('node-middleware');
   expect(config.rootDir).toBe('/site');
-  expect(config.noPublicDir).toBe(true);
   expect(config.dev).toBe(false);
 });
 
 test('serves /_astro immutable under base', () => {
   const config = createNitroConfig(resolveOptions({}), ctx({ base: '/docs' }));
-  expect(config.publicAssets?.[0]).toEqual({ dir: '/site/dist/client', baseURL: '/docs' });
+  expect(config.publicAssets?.[0]).toEqual({ dir: '/site/dist/client', baseURL: '/docs', fallthrough: true });
   expect(config.publicAssets?.[1]).toEqual({ dir: '/site/dist/client/_astro', baseURL: '/docs/_astro', maxAge: 31536000 });
 });
 
@@ -36,12 +35,11 @@ test('maps static CSP headers to route rules', () => {
 
 test('user nitro options merge but cannot drop adapter entries', () => {
   const config = createNitroConfig(
-    resolveOptions({ nitro: { traceDeps: ['strtok3*'], serverEntry: false, plugins: ['./x.ts'], noPublicDir: false } }),
+    resolveOptions({ nitro: { traceDeps: ['strtok3*'], serverEntry: false, plugins: ['./x.ts'] } }),
     ctx(),
   );
   expect(config.traceDeps).toEqual(['strtok3*']);
   expect(config.serverEntry).toEqual({ handler: '/site/dist/server/entry.mjs' });
-  expect(config.noPublicDir).toBe(true);
   expect(config.plugins).toEqual(['/pkg/dist/runtime/nitro-plugin.mjs', './x.ts']);
 });
 

@@ -1,0 +1,8 @@
+---
+export const prerender = true;
+import '../styles/site.css';
+---
+<html><head><title>About</title></head><body><h1>about page</h1></body></html>
+<script>
+  document.querySelector('h1')?.setAttribute('data-ready', 'yes');
+</script>
