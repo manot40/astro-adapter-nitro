@@ -1,2 +1,10 @@
+catalog:
+  astro: '^7.4.14'
+  nitro: '3.0.261103-rc'
+
+packages:
+  - '.'
+  - 'playground/*'
+
 minimumReleaseAgeExclude:
   - srvx@1.0.9

@@ -41,8 +41,8 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "astro": "7.4.14",
-    "nitro": "3.0.261103-rc",
+    "astro": "catalog:",
+    "nitro": "catalog:",
     "node-mocks-http": "^1.18.1",
     "tsdown": "^0.23.9",
     "typescript": "^7.0.2",
