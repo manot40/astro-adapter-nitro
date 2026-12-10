@@ -1,0 +1,57 @@
+import { expect, test } from 'vitest';
+import { createNitroConfig, type AstroBuildContext } from '../../src/build/nitro-config.ts';
+import { resolveOptions } from '../../src/options.ts';
+
+const ctx = (over: Partial<AstroBuildContext> = {}): AstroBuildContext => ({
+  root: '/site',
+  base: '/',
+  serverEntry: '/site/dist/server/entry.mjs',
+  clientDir: '/site/dist/client',
+  stagedPagesDir: '/site/node_modules/.astro-adapter-nitro/pages',
+  nitroPlugin: '/pkg/dist/runtime/nitro-plugin.mjs',
+  staticHeaders: [],
+  ...over,
+});
+
+test('sets serverEntry, preset and rootDir', () => {
+  const config = createNitroConfig(resolveOptions({ preset: 'node-middleware' }), ctx());
+  expect(config.serverEntry).toEqual({ handler: '/site/dist/server/entry.mjs' });
+  expect(config.preset).toBe('node-middleware');
+  expect(config.rootDir).toBe('/site');
+  expect(config.noPublicDir).toBe(true);
+  expect(config.dev).toBe(false);
+});
+
+test('serves /_astro immutable under base', () => {
+  const config = createNitroConfig(resolveOptions({}), ctx({ base: '/docs' }));
+  expect(config.publicAssets?.[0]).toEqual({ dir: '/site/dist/client', baseURL: '/docs' });
+  expect(config.publicAssets?.[1]).toEqual({ dir: '/site/dist/client/_astro', baseURL: '/docs/_astro', maxAge: 31536000 });
+});
+
+test('maps static CSP headers to route rules', () => {
+  const config = createNitroConfig(resolveOptions({}), ctx({
+    staticHeaders: [{ pathname: '/about', headers: [{ key: 'Content-Security-Policy', value: "default-src 'self'" }] }],
+  }));
+  expect((config.routeRules?.['/about'] as any).headers['Content-Security-Policy']).toBe("default-src 'self'");
+});
+
+test('user nitro options merge but cannot drop adapter entries', () => {
+  const config = createNitroConfig(
+    resolveOptions({ nitro: { traceDeps: ['strtok3*'], serverEntry: false, plugins: ['./x.ts'], noPublicDir: false } }),
+    ctx(),
+  );
+  expect(config.traceDeps).toEqual(['strtok3*']);
+  expect(config.serverEntry).toEqual({ handler: '/site/dist/server/entry.mjs' });
+  expect(config.noPublicDir).toBe(true);
+  expect(config.plugins).toEqual(['/pkg/dist/runtime/nitro-plugin.mjs', './x.ts']);
+  expect(config.serverAssets?.[0]?.baseName).toBe('astro-adapter-nitro-pages');
+});
+
+test('user route rules merge with header rules', () => {
+  const config = createNitroConfig(
+    resolveOptions({ nitro: { routeRules: { '/about': { cache: { maxAge: 60 } }, '/x': { redirect: '/y' } } } }),
+    ctx({ staticHeaders: [{ pathname: '/about', headers: [{ key: 'Content-Security-Policy', value: 'a' }] }] }),
+  );
+  expect(config.routeRules?.['/about']).toEqual({ cache: { maxAge: 60 }, headers: { 'Content-Security-Policy': 'a' } });
+  expect(config.routeRules?.['/x']).toEqual({ redirect: '/y' });
+});
