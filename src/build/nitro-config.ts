@@ -29,6 +29,17 @@ export function joinURL(base: string, path: string): string {
   return `${normalizeBase(base).replace(/\/$/, '')}/${path.replace(/^\/+/, '')}`;
 }
 
+/**
+ * The request paths that serve a prerendered page: its clean URL under `base`, and
+ * the `.html` files it may be requested by.
+ */
+export function pagePaths(base: string, pathname: string): string[] {
+  const prefix = normalizeBase(base) === '/' ? '' : normalizeBase(base);
+  const page = pathname.replace(/^\/*/, '/').replace(/\/+$/, '');
+  if (page === '') return [prefix || '/', `${prefix}/index.html`];
+  return [`${prefix}${page}`, `${prefix}${page}/index.html`, `${prefix}${page}.html`];
+}
+
 export function createNitroConfig(options: ResolvedOptions, ctx: AstroBuildContext): NitroConfig {
   const user = options.nitro;
   const base = normalizeBase(ctx.base);
@@ -36,7 +47,10 @@ export function createNitroConfig(options: ResolvedOptions, ctx: AstroBuildConte
   const headerRules: NonNullable<NitroConfig['routeRules']> = {};
   for (const { pathname, headers } of ctx.staticHeaders) {
     const csp = headers.find((h) => h.key.toLowerCase() === 'content-security-policy');
-    if (csp) headerRules[pathname] = { headers: { 'Content-Security-Policy': csp.value } };
+    if (!csp) continue;
+    for (const path of pagePaths(base, pathname)) {
+      headerRules[path] = { headers: { 'Content-Security-Policy': csp.value } };
+    }
   }
   const routeRules: NonNullable<NitroConfig['routeRules']> = { ...user.routeRules };
   for (const [path, rule] of Object.entries(headerRules)) {

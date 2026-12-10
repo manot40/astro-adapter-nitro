@@ -33,6 +33,17 @@ test('maps static CSP headers to route rules', () => {
   expect((config.routeRules?.['/about'] as any).headers['Content-Security-Policy']).toBe("default-src 'self'");
 });
 
+test('CSP rules cover the base and .html file paths', () => {
+  const headers = [{ key: 'Content-Security-Policy', value: 'x' }];
+  const config = createNitroConfig(resolveOptions({}), ctx({
+    base: '/docs/',
+    staticHeaders: [{ pathname: '/', headers }, { pathname: '/blog/', headers }],
+  }));
+  expect(Object.keys(config.routeRules ?? {}).sort()).toEqual(
+    ['/docs', '/docs/index.html', '/docs/blog', '/docs/blog/index.html', '/docs/blog.html'].sort(),
+  );
+});
+
 test('user nitro options merge but cannot drop adapter entries', () => {
   const config = createNitroConfig(
     resolveOptions({ nitro: { traceDeps: ['strtok3*'], serverEntry: false, plugins: ['./x.ts'] } }),
