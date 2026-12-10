@@ -3,6 +3,12 @@
   "version": "0.1.0",
   "description": "Astro adapter that builds your site into a Nitro v3 output",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manot40/astro-adapter-nitro.git"
+  },
+  "homepage": "https://github.com/manot40/astro-adapter-nitro#readme",
+  "bugs": "https://github.com/manot40/astro-adapter-nitro/issues",
   "type": "module",
   "author": {
     "name": "manot40",
