@@ -20,7 +20,7 @@ export function resolveStaticRedirect(
   method: string,
   pathname: string,
   search: string,
-  data: StaticRedirectData,
+  data: StaticRedirectData
 ): string | undefined {
   if (data.trailingSlash === 'ignore') return undefined;
   if (method !== 'GET' && method !== 'HEAD') return undefined;

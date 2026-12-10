@@ -45,7 +45,9 @@ describe('Astro.session', () => {
     expect(first.ok).toBe(true);
     expect(await first.text()).toContain('Favorite URL set to https://domain.invalid/ from nothing');
     const second = await post(`astro-session=${sessionId(first)}`, 'https://example.com');
-    expect(await second.text()).toContain('Favorite URL set to https://example.com/ from https://domain.invalid/');
+    expect(await second.text()).toContain(
+      'Favorite URL set to https://example.com/ from https://domain.invalid/'
+    );
   });
 });
 
@@ -64,7 +66,12 @@ describe('session: false', () => {
         image: { endpoint: { route: undefined, entrypoint: undefined } },
         server: { host: false, port: 4321 },
       },
-      logger: { info: (m: string) => logs.push(m), warn: (m: string) => logs.push(m), error() {}, debug() {} },
+      logger: {
+        info: (m: string) => logs.push(m),
+        warn: (m: string) => logs.push(m),
+        error() {},
+        debug() {},
+      },
       updateConfig: (config: any) => (updated = config),
       addWatchFile() {},
     });

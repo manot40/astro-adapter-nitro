@@ -13,8 +13,16 @@ const cases: Array<[string, string, string[]]> = [
   ['/endpoints/response-cookies-single', 'text/plain;charset=utf-8', ['hello1=world1']],
   ['/endpoints/response-cookies-multi', 'text/plain;charset=utf-8', ['hello1=world1', 'hello2=world2']],
   ['/endpoints/kitchen-sink', 'text/plain;charset=utf-8', ['hello1=world1', 'hello2=world2']],
-  ['/endpoints/astro-response-cookie-single', 'text/plain;charset=utf-8', ['from1=response1', 'from1=astro1']],
-  ['/endpoints/astro-response-cookie-multi', 'text/plain;charset=utf-8', ['from1=response1', 'from2=response2', 'from3=astro1', 'from4=astro2']],
+  [
+    '/endpoints/astro-response-cookie-single',
+    'text/plain;charset=utf-8',
+    ['from1=response1', 'from1=astro1'],
+  ],
+  [
+    '/endpoints/astro-response-cookie-multi',
+    'text/plain;charset=utf-8',
+    ['from1=response1', 'from2=response2', 'from3=astro1', 'from4=astro2'],
+  ],
   ['/endpoints/response-empty-headers-object', 'text/plain;charset=UTF-8', []],
   ['/endpoints/response-undefined-headers-object', 'text/plain;charset=UTF-8', []],
   ['/astro/component-astro-cookies-single', 'text/html', ['from1=astro1']],
@@ -22,7 +30,11 @@ const cases: Array<[string, string, string[]]> = [
   ['/astro/component-response-cookies-single', 'text/html', ['from1=value1']],
   ['/astro/component-response-cookies-multi', 'text/html', ['from1=value1', 'from2=value2']],
   ['/astro/component-astro-response-cookie-single', 'text/html', ['from1=response1', 'from1=astro1']],
-  ['/astro/component-astro-response-cookie-multi', 'text/html', ['from1=response1', 'from2=response2', 'from3=astro1', 'from4=astro2']],
+  [
+    '/astro/component-astro-response-cookie-multi',
+    'text/html',
+    ['from1=response1', 'from2=response2', 'from3=astro1', 'from4=astro2'],
+  ],
 ];
 
 describe('Node Adapter Headers', () => {
@@ -58,7 +70,12 @@ describe('Node Adapter Headers', () => {
   describe('without streaming', () => {
     let s: Served;
     beforeAll(async () => {
-      s = await serveFixture('node/headers', { output: 'server' }, { experimentalDisableStreaming: true }, 'no-streaming');
+      s = await serveFixture(
+        'node/headers',
+        { output: 'server' },
+        { experimentalDisableStreaming: true },
+        'no-streaming'
+      );
     });
     afterAll(() => s?.stop());
 

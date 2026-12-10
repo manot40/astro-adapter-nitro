@@ -23,7 +23,12 @@ function requestWithHost(url: string, hostHeader: string): Promise<string> {
 function serve(variant: string, inline: Record<string, unknown> = {}) {
   const ctx = { s: undefined as unknown as Served, csp: async (_p: string) => '' };
   beforeAll(async () => {
-    ctx.s = await serveFixture('node/static-headers', { output: 'server', outDir: `./dist/${variant}/`, ...inline }, { staticHeaders: true }, variant);
+    ctx.s = await serveFixture(
+      'node/static-headers',
+      { output: 'server', outDir: `./dist/${variant}/`, ...inline },
+      { staticHeaders: true },
+      variant
+    );
     ctx.csp = async (path: string) => (await ctx.s.fetch(path)).headers.get('content-security-policy') ?? '';
   });
   afterAll(() => ctx.s?.stop());

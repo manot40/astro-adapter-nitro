@@ -1,7 +1,9 @@
 import { createRequestFromNodeRequest, getAbortControllerCleanup } from 'astro/app/node';
 import type { IncomingMessage } from 'node:http';
 
-type AllowedDomains = NonNullable<NonNullable<Parameters<typeof createRequestFromNodeRequest>[1]>['allowedDomains']>;
+type AllowedDomains = NonNullable<
+  NonNullable<Parameters<typeof createRequestFromNodeRequest>[1]>['allowedDomains']
+>;
 
 interface SrvxRequest extends Request {
   ip?: string;
@@ -21,7 +23,7 @@ export interface ToAstroRequestOptions {
  */
 export function toAstroRequest(
   request: Request,
-  opts: ToAstroRequestOptions,
+  opts: ToAstroRequestOptions
 ): { request: Request; clientAddress: string | undefined; cleanup: () => void } {
   const nodeReq = (request as SrvxRequest).runtime?.node?.req;
   if (nodeReq) {

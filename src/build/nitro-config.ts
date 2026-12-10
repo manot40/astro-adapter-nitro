@@ -79,7 +79,11 @@ export function createNitroConfig(options: ResolvedOptions, ctx: AstroBuildConte
     serverEntry: { handler: ctx.serverEntry },
     publicAssets: [
       { dir: ctx.clientDir, baseURL: base, fallthrough: true, ignore: DOTFILE_IGNORE },
-      { dir: join(ctx.clientDir, ctx.assetsDir), baseURL: joinURL(base, ctx.assetsDir), maxAge: IMMUTABLE_MAX_AGE },
+      {
+        dir: join(ctx.clientDir, ctx.assetsDir),
+        baseURL: joinURL(base, ctx.assetsDir),
+        maxAge: IMMUTABLE_MAX_AGE,
+      },
       ...(user.publicAssets ?? []),
     ],
     plugins: [...(servesStatic(options) ? [ctx.nitroPlugin] : []), ...(user.plugins ?? [])],

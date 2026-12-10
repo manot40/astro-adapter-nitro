@@ -15,8 +15,13 @@ async function put(rel: string, content = rel) {
 }
 
 const input = (over = {}) => ({
-  clientDir, stagedPagesDir, pages: [] as { pathname: string }[], base: '/',
-  trailingSlash: 'ignore' as const, buildFormat: 'directory' as const, ...over,
+  clientDir,
+  stagedPagesDir,
+  pages: [] as { pathname: string }[],
+  base: '/',
+  trailingSlash: 'ignore' as const,
+  buildFormat: 'directory' as const,
+  ...over,
 });
 
 beforeEach(async () => {
@@ -45,10 +50,12 @@ test('file format gets index.html copies', async () => {
   await put('index.html');
   await put('404.html');
   await put('from-public.html');
-  await stageBuild(input({
-    buildFormat: 'file',
-    pages: [{ pathname: '' }, { pathname: 'about' }, { pathname: 'blog/post' }, { pathname: '404' }],
-  }));
+  await stageBuild(
+    input({
+      buildFormat: 'file',
+      pages: [{ pathname: '' }, { pathname: 'about' }, { pathname: 'blog/post' }, { pathname: '404' }],
+    })
+  );
   expect(await readFile(join(clientDir, 'about/index.html'), 'utf8')).toBe('about');
   expect(await readFile(join(clientDir, 'blog/post/index.html'), 'utf8')).toBe('post');
   expect(existsSync(join(clientDir, '404/index.html'))).toBe(false);
@@ -57,6 +64,13 @@ test('file format gets index.html copies', async () => {
 });
 
 test('normalizes pages', async () => {
-  const data = await stageBuild(input({ pages: [{ pathname: '' }, { pathname: 'about/' }, { pathname: '/blog/x' }], base: '/docs/' }));
-  expect(data).toEqual({ base: '/docs', trailingSlash: 'ignore', buildFormat: 'directory', pages: ['/', '/about', '/blog/x'] });
+  const data = await stageBuild(
+    input({ pages: [{ pathname: '' }, { pathname: 'about/' }, { pathname: '/blog/x' }], base: '/docs/' })
+  );
+  expect(data).toEqual({
+    base: '/docs',
+    trailingSlash: 'ignore',
+    buildFormat: 'directory',
+    pages: ['/', '/about', '/blog/x'],
+  });
 });

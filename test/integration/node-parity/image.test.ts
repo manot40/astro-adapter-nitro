@@ -10,7 +10,11 @@ import { serveFixture, startNodeServer } from '../helpers.ts';
 type Served = Awaited<ReturnType<typeof serveFixture>>;
 
 const imgSrc = (html: string, alt: string) =>
-  html.match(new RegExp(`<img[^>]*alt="${alt}"[^>]*>`))?.[0].match(/src="([^"]+)"/)?.[1]?.replaceAll('&#38;', '&').replaceAll('&amp;', '&');
+  html
+    .match(new RegExp(`<img[^>]*alt="${alt}"[^>]*>`))?.[0]
+    .match(/src="([^"]+)"/)?.[1]
+    ?.replaceAll('&#38;', '&')
+    .replaceAll('&amp;', '&');
 
 describe('Image endpoint', () => {
   let s: Served;
@@ -34,15 +38,30 @@ describe('Image endpoint', () => {
   });
 
   test('refuses images from unknown domains', async () => {
-    expect((await s.fetch('/_image?href=https://example.com/image.jpg&w=100&h=100&f=webp&q=75')).status).toBe(403);
+    expect((await s.fetch('/_image?href=https://example.com/image.jpg&w=100&h=100&f=webp&q=75')).status).toBe(
+      403
+    );
   });
 
   test('refuses common URL bypasses', async () => {
-    const path = 'raw.githubusercontent.com/projectdiscovery/nuclei-templates/refs/heads/main/helpers/payloads/retool-xss.svg';
+    const path =
+      'raw.githubusercontent.com/projectdiscovery/nuclei-templates/refs/heads/main/helpers/payloads/retool-xss.svg';
     for (const href of [
-      `HTTP://${path}`, `HttpS://${path}`, `//${path}`, `//${path}?param=https://example.com`, `/%2f${path}`, `/%5c${path}`,
-      `/\\${path}`, `///${path}`, `http:\\\\${path}`, `\\\\${path}`, `\\${path}`, `    https://${path}`, `\thttps://${path}`,
-      `\nhttps://${path}`, `\rhttps://${path}`,
+      `HTTP://${path}`,
+      `HttpS://${path}`,
+      `//${path}`,
+      `//${path}?param=https://example.com`,
+      `/%2f${path}`,
+      `/%5c${path}`,
+      `/\\${path}`,
+      `///${path}`,
+      `http:\\\\${path}`,
+      `\\\\${path}`,
+      `\\${path}`,
+      `    https://${path}`,
+      `\thttps://${path}`,
+      `\nhttps://${path}`,
+      `\rhttps://${path}`,
     ]) {
       expect((await s.fetch(`/_image?href=${encodeURIComponent(href)}&f=svg`)).status, href).toBe(403);
     }

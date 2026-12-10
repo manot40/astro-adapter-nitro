@@ -7,19 +7,45 @@ import { serveFixture } from '../helpers.ts';
 type Served = Awaited<ReturnType<typeof serveFixture>>;
 
 const variants = [
-  { name: 'server with base', variant: 'server-with-base', base: '/some-base', inline: { output: 'server', base: '/some-base', site: 'https://test.dev/' } },
-  { name: 'server without base', variant: 'server-without-base', base: '', inline: { output: 'server', site: 'https://test.info/' } },
-  { name: 'hybrid with base', variant: 'hybrid-with-base', base: '/some-base', inline: { output: 'static', base: '/some-base', site: 'https://test.com/' } },
-  { name: 'hybrid without base', variant: 'hybrid-without-base', base: '', inline: { output: 'static', site: 'https://test.net/' } },
+  {
+    name: 'server with base',
+    variant: 'server-with-base',
+    base: '/some-base',
+    inline: { output: 'server', base: '/some-base', site: 'https://test.dev/' },
+  },
+  {
+    name: 'server without base',
+    variant: 'server-without-base',
+    base: '',
+    inline: { output: 'server', site: 'https://test.info/' },
+  },
+  {
+    name: 'hybrid with base',
+    variant: 'hybrid-with-base',
+    base: '/some-base',
+    inline: { output: 'static', base: '/some-base', site: 'https://test.com/' },
+  },
+  {
+    name: 'hybrid without base',
+    variant: 'hybrid-without-base',
+    base: '',
+    inline: { output: 'static', site: 'https://test.net/' },
+  },
 ];
 
-const bodyText = (html: string) => (html.match(/<body[^>]*>([\s\S]*?)<\/body>/)?.[1] ?? html).replace(/<[^>]+>/g, '').trim();
+const bodyText = (html: string) =>
+  (html.match(/<body[^>]*>([\s\S]*?)<\/body>/)?.[1] ?? html).replace(/<[^>]+>/g, '').trim();
 
 for (const v of variants) {
   describe(`Prerender 404/500: ${v.name}`, () => {
     let s: Served;
     beforeAll(async () => {
-      s = await serveFixture('node/prerender-404-500', { ...v.inline, outDir: `./dist/${v.variant}/` }, {}, v.variant);
+      s = await serveFixture(
+        'node/prerender-404-500',
+        { ...v.inline, outDir: `./dist/${v.variant}/` },
+        {},
+        v.variant
+      );
     });
     afterAll(() => s?.stop());
 

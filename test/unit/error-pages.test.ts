@@ -24,6 +24,8 @@ test('other paths are not read', async () => {
 });
 
 test('a failing read is a 404 response', async () => {
-  const res = await createErrorPageFetch(async () => { throw new Error('no storage'); })('http://x/404.html');
+  const res = await createErrorPageFetch(async () => {
+    throw new Error('no storage');
+  })('http://x/404.html');
   expect(res.status).toBe(404);
 });

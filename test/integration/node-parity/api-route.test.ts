@@ -58,7 +58,15 @@ describe('Bad URLs', () => {
   afterAll(() => s?.stop());
 
   test('Does not crash on bad urls', async () => {
-    const weird = ['/\\xfs.bxss.me%3Fastrojs.com/hello-world', '/asdasdasd@ax_zX=.zxczas🐥%/úadasd000%/', '/%', '/%80', '/%c', '/%c0%80', '/%20foobar%'];
+    const weird = [
+      '/\\xfs.bxss.me%3Fastrojs.com/hello-world',
+      '/asdasdasd@ax_zX=.zxczas🐥%/úadasd000%/',
+      '/%',
+      '/%80',
+      '/%c',
+      '/%c0%80',
+      '/%20foobar%',
+    ];
     for (const path of weird) {
       const res = await rawGet(s.url, encodeURI(path).replace(/%25/g, '%'));
       expect([400, 404, 500], path).toContain(res.status);

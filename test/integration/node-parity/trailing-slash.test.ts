@@ -17,7 +17,7 @@ function setup(trailingSlash: string, base: string) {
       'node/trailing-slash',
       { output: 'static', trailingSlash, outDir: `./dist/${variant}/`, ...(base ? { base } : { base: '/' }) },
       {},
-      variant,
+      variant
     );
   });
   afterAll(() => ctx.s?.stop());
@@ -75,13 +75,23 @@ for (const base of ['/some-base', '']) {
 describe('Always without automatic output', () => {
   let s: Served;
   beforeAll(async () => {
-    s = await serveFixture('node/trailing-slash', { trailingSlash: 'always', base: '/', outDir: './dist/always-auto/' }, {}, 'always-auto');
+    s = await serveFixture(
+      'node/trailing-slash',
+      { trailingSlash: 'always', base: '/', outDir: './dist/always-auto/' },
+      {},
+      'always-auto'
+    );
   });
   afterAll(() => s?.stop());
 
   test('Should return 404 when trying to serve a page with an internal path added to the URL', async () => {
     // Astro may first add the trailing slash; like the original, follow redirects.
-    for (const path of ['//astro.build/press', '/foo//astro.build/press', '//example.com/es//astro.build', '//example.com/es//astro.build/press']) {
+    for (const path of [
+      '//astro.build/press',
+      '/foo//astro.build/press',
+      '//example.com/es//astro.build',
+      '//example.com/es//astro.build/press',
+    ]) {
       const res = await fetch(`${s.url}${path}`);
       expect(res.status, path).toBe(404);
     }

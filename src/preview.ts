@@ -16,7 +16,7 @@ async function readOutputInfo(outDir: URL): Promise<OutputInfo> {
   } catch {
     throw new AstroError(
       `Could not find the Nitro output (${fileURLToPath(file)} is missing).`,
-      'Run `astro build` before `astro preview`.',
+      'Run `astro build` before `astro preview`.'
     );
   }
 }

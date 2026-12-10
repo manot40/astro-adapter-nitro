@@ -6,8 +6,12 @@ afterEach(() => vi.unstubAllEnvs());
 test('defaults', () => {
   vi.stubEnv('NITRO_PRESET', '');
   expect(resolveOptions(undefined)).toEqual({
-    preset: 'node-server', compatibilityDate: 'latest', bodySizeLimit: 1073741824,
-    experimentalDisableStreaming: false, staticHeaders: false, nitro: {},
+    preset: 'node-server',
+    compatibilityDate: 'latest',
+    bodySizeLimit: 1073741824,
+    experimentalDisableStreaming: false,
+    staticHeaders: false,
+    nitro: {},
   });
 });
 test('0 and Infinity disable the body limit', () => {

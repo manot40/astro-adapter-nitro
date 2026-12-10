@@ -63,9 +63,17 @@ describe('basic fixture on node-server', () => {
   test('body limit', async () => {
     // Host 127.0.0.1 is not in allowedDomains, so Astro's request origin is localhost:<port>.
     const origin = server.url.replace('127.0.0.1', 'localhost');
-    const big = await fetch(`${server.url}/api/echo`, { method: 'POST', body: 'x'.repeat(2048), headers: { origin } });
+    const big = await fetch(`${server.url}/api/echo`, {
+      method: 'POST',
+      body: 'x'.repeat(2048),
+      headers: { origin },
+    });
     expect(big.status).toBe(500);
-    const small = await fetch(`${server.url}/api/echo`, { method: 'POST', body: 'x'.repeat(512), headers: { origin } });
+    const small = await fetch(`${server.url}/api/echo`, {
+      method: 'POST',
+      body: 'x'.repeat(512),
+      headers: { origin },
+    });
     expect(small.status).toBe(200);
     expect(await small.text()).toBe('512');
   });
@@ -95,10 +103,12 @@ describe('basic fixture on node-server', () => {
     try {
       for (let i = 0; i < 30; i++) {
         await new Promise<void>((resolve, reject) => {
-          http.get({ host: '127.0.0.1', port, path: '/ssr', agent }, (res) => {
-            res.resume();
-            res.on('end', resolve);
-          }).on('error', reject);
+          http
+            .get({ host: '127.0.0.1', port, path: '/ssr', agent }, (res) => {
+              res.resume();
+              res.on('end', resolve);
+            })
+            .on('error', reject);
         });
       }
     } finally {
@@ -132,7 +142,13 @@ describe('integrations after the adapter', () => {
       integrations: [
         writer('late-writer', 'late.txt'),
         // Like Starlight adding @astrojs/sitemap: an integration added from config:setup.
-        { name: 'adds-one', hooks: { 'astro:config:setup': ({ updateConfig }: any) => updateConfig({ integrations: [writer('added-writer', 'added.txt')] }) } },
+        {
+          name: 'adds-one',
+          hooks: {
+            'astro:config:setup': ({ updateConfig }: any) =>
+              updateConfig({ integrations: [writer('added-writer', 'added.txt')] }),
+          },
+        },
       ],
     });
     server = await startNodeServer(outputDir);
@@ -151,7 +167,10 @@ describe('integrations after the adapter', () => {
 describe('custom build.assets', () => {
   let server: Server;
   beforeAll(async () => {
-    const { outputDir } = await buildFixture('basic', {}, 'assets-dir', { build: { assets: 'static', inlineStylesheets: 'never' }, outDir: './dist/assets-dir/' });
+    const { outputDir } = await buildFixture('basic', {}, 'assets-dir', {
+      build: { assets: 'static', inlineStylesheets: 'never' },
+      outDir: './dist/assets-dir/',
+    });
     server = await startNodeServer(outputDir);
   });
   afterAll(() => server?.stop());

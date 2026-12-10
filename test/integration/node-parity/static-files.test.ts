@@ -13,7 +13,12 @@ for (const format of ['file', 'preserve'] as const) {
     let s: Served;
     const variant = `build-format-${format}`;
     beforeAll(async () => {
-      s = await serveFixture('node/prerender', { output: 'server', build: { format }, outDir: `./dist/${variant}/` }, {}, variant);
+      s = await serveFixture(
+        'node/prerender',
+        { output: 'server', build: { format }, outDir: `./dist/${variant}/` },
+        {},
+        variant
+      );
     });
     afterAll(() => s?.stop());
 

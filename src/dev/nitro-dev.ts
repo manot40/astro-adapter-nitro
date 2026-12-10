@@ -15,7 +15,7 @@ export async function setupNitroDev(
   server: ViteDevServer,
   options: ResolvedOptions,
   root: string,
-  logger: AstroIntegrationLogger,
+  logger: AstroIntegrationLogger
 ): Promise<void> {
   if (!options.nitro.serverDir) return;
 

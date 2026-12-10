@@ -20,7 +20,7 @@ export async function runNitroBuild(
   config: NitroConfig,
   staticData: StaticRedirectData,
   stagedPagesDir: string,
-  logger: AstroIntegrationLogger,
+  logger: AstroIntegrationLogger
 ): Promise<{ outputDir: string }> {
   const errorPages = await readErrorPages(stagedPagesDir);
   const nitro = await createNitro({
@@ -38,7 +38,7 @@ export async function runNitroBuild(
   const astroPublicDir = resolve(nitro.options.rootDir, 'public');
   const userDirs = new Set((config.publicAssets ?? []).map((a) => resolve(nitro.options.rootDir, a.dir)));
   nitro.options.publicAssets = nitro.options.publicAssets.filter(
-    (asset) => asset.dir !== astroPublicDir || userDirs.has(asset.dir),
+    (asset) => asset.dir !== astroPublicDir || userDirs.has(asset.dir)
   );
   try {
     logger.info(`Building Nitro output with preset ${nitro.options.preset}`);

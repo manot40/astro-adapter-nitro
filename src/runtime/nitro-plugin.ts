@@ -23,7 +23,12 @@ const redirects = staticData.trailingSlash !== 'ignore' && staticData.pages.leng
 export default function astroAdapterNitroPlugin(nitroApp: NitroAppLike): void {
   if (!redirects) return;
   const middleware: Middleware = (event, next) => {
-    const location = resolveStaticRedirect(event.req.method, event.url.pathname, event.url.search, staticData);
+    const location = resolveStaticRedirect(
+      event.req.method,
+      event.url.pathname,
+      event.url.search,
+      staticData
+    );
     if (!location) return next();
     return new Response(null, { status: 301, headers: { location } });
   };

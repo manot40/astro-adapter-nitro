@@ -11,7 +11,8 @@ type Runner = <T>(ctx: RequestContext, fn: () => Promise<T>) => Promise<T>;
 
 let runner: Runner | undefined;
 
-const format = (reason: unknown) => (reason instanceof Error ? reason.stack || reason.message : String(reason));
+const format = (reason: unknown) =>
+  reason instanceof Error ? reason.stack || reason.message : String(reason);
 
 /**
  * Logs unhandled rejections with the URL of the request that caused them, as

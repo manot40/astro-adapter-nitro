@@ -9,35 +9,70 @@ type Served = Awaited<ReturnType<typeof serveFixture>>;
 const h1 = async (res: Response) => (await res.text()).match(/<h1>(.*?)<\/h1>/)?.[1];
 
 const variants = [
-  { name: 'server with base', variant: 'with-base', base: '/some-base', inline: { output: 'server', base: '/some-base', redirects: { '/old-two': '/two' } }, ssr: 'one', static: 'two' },
-  { name: 'server without base', variant: 'without-base', base: '', inline: { output: 'server' }, ssr: 'one', static: 'two' },
+  {
+    name: 'server with base',
+    variant: 'with-base',
+    base: '/some-base',
+    inline: { output: 'server', base: '/some-base', redirects: { '/old-two': '/two' } },
+    ssr: 'one',
+    static: 'two',
+  },
+  {
+    name: 'server without base',
+    variant: 'without-base',
+    base: '',
+    inline: { output: 'server' },
+    ssr: 'one',
+    static: 'two',
+  },
   {
     name: 'via integration',
     variant: 'via-integration',
     base: '',
     inline: {
       output: 'server',
-      integrations: [{
-        name: 'test',
-        hooks: {
-          'astro:route:setup': ({ route }: { route: { component: string; prerender?: boolean } }) => {
-            if (route.component.endsWith('two.astro')) route.prerender = true;
+      integrations: [
+        {
+          name: 'test',
+          hooks: {
+            'astro:route:setup': ({ route }: { route: { component: string; prerender?: boolean } }) => {
+              if (route.component.endsWith('two.astro')) route.prerender = true;
+            },
           },
         },
-      }],
+      ],
     },
     ssr: 'one',
     static: 'two',
   },
-  { name: 'hybrid with base', variant: 'hybrid-with-base', base: '/some-base', inline: { output: 'static', base: '/some-base' }, ssr: 'two', static: 'one' },
-  { name: 'hybrid without base', variant: 'hybrid-without-base', base: '', inline: { output: 'static' }, ssr: 'two', static: 'one' },
+  {
+    name: 'hybrid with base',
+    variant: 'hybrid-with-base',
+    base: '/some-base',
+    inline: { output: 'static', base: '/some-base' },
+    ssr: 'two',
+    static: 'one',
+  },
+  {
+    name: 'hybrid without base',
+    variant: 'hybrid-without-base',
+    base: '',
+    inline: { output: 'static' },
+    ssr: 'two',
+    static: 'one',
+  },
 ];
 
 for (const v of variants) {
   describe(`Prerendering: ${v.name}`, () => {
     let s: Served;
     beforeAll(async () => {
-      s = await serveFixture('node/prerender', { ...v.inline, outDir: `./dist/${v.variant}/` }, {}, v.variant);
+      s = await serveFixture(
+        'node/prerender',
+        { ...v.inline, outDir: `./dist/${v.variant}/` },
+        {},
+        v.variant
+      );
     });
     afterAll(() => s?.stop());
 

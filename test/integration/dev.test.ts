@@ -11,7 +11,7 @@ import { buildFixture, fixtureRoot, freePort, startNodeServer } from './helpers.
 // detects an agent, and it is stopped with `astro dev stop`.
 const exec = promisify(execFile);
 const cleanEnv = Object.fromEntries(
-  Object.entries(process.env).filter(([k]) => !k.startsWith('VITEST') && k !== 'NODE_ENV' && k !== 'TEST'),
+  Object.entries(process.env).filter(([k]) => !k.startsWith('VITEST') && k !== 'NODE_ENV' && k !== 'TEST')
 );
 const run = (cmd: string, args: string[]) => exec(cmd, args, { env: cleanEnv });
 const astroBin = join(createRequire(import.meta.url).resolve('astro/package.json'), '../bin/astro.mjs');
@@ -29,7 +29,17 @@ describe('astro dev with Nitro routes', () => {
     const port = await freePort();
     url = `http://127.0.0.1:${port}`;
     await run(process.execPath, [astroBin, 'dev', 'stop', '--root', root]).catch(() => {});
-    await run(process.execPath, [astroBin, 'dev', '--background', '--root', root, '--port', String(port), '--host', '127.0.0.1']);
+    await run(process.execPath, [
+      astroBin,
+      'dev',
+      '--background',
+      '--root',
+      root,
+      '--port',
+      String(port),
+      '--host',
+      '127.0.0.1',
+    ]);
     for (let i = 0; ; i++) {
       if (i > 300) {
         const logs = await run(process.execPath, [astroBin, 'dev', 'logs', '--root', root]).catch((e) => e);

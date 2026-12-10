@@ -31,8 +31,8 @@ export function normalizePagePath(pathname: string): string {
 export async function stageBuild(input: StageInput): Promise<StaticRedirectData> {
   await mkdir(input.stagedPagesDir, { recursive: true });
   for (const code of ERROR_PAGES) {
-    const source = [join(input.clientDir, `${code}.html`), join(input.clientDir, code, 'index.html')].find((f) =>
-      existsSync(f),
+    const source = [join(input.clientDir, `${code}.html`), join(input.clientDir, code, 'index.html')].find(
+      (f) => existsSync(f)
     );
     if (source) await copyFile(source, join(input.stagedPagesDir, `${code}.html`));
   }

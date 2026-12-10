@@ -13,7 +13,7 @@ export function resolveOptions(user: UserOptions | undefined): ResolvedOptions {
   if (Number.isNaN(limit) || limit < 0) {
     throw new AstroError(
       `Invalid bodySizeLimit for astro-adapter-nitro: ${limit}.`,
-      'Use a positive number of bytes, or 0 / Infinity to disable the limit.',
+      'Use a positive number of bytes, or 0 / Infinity to disable the limit.'
     );
   }
   return {

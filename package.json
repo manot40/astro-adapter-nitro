@@ -28,6 +28,8 @@
   },
   "scripts": {
     "build": "tsdown",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
     "test": "vitest run",
     "test:unit": "vitest run test/unit",
     "typecheck": "tsc --noEmit"
@@ -44,6 +46,7 @@
     "astro": "catalog:",
     "nitro": "catalog:",
     "node-mocks-http": "^1.18.1",
+    "oxfmt": "^0.82.0",
     "tsdown": "^0.23.9",
     "typescript": "^7.0.2",
     "vite": "8.4.1",

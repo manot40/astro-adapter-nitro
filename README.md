@@ -31,27 +31,27 @@ node .output/server/index.mjs
 
 ## Options
 
-| Option | Default | |
-|---|---|---|
-| `preset` | `'node-server'` | Any Nitro preset. The `NITRO_PRESET` environment variable wins. |
-| `compatibilityDate` | `'latest'` | Nitro's compatibility date. |
-| `bodySizeLimit` | `1073741824` (1 GiB) | Maximum request body in bytes on Node presets. `0` or `Infinity` turns it off. |
-| `experimentalDisableStreaming` | `false` | Render pages in one chunk instead of streaming. |
-| `staticHeaders` | `false` | Send the CSP headers of prerendered pages (needs `security.csp`). |
-| `nitro` | `{}` | Extra Nitro config, merged over what the adapter sets. Use it for `traceDeps`, `serverDir`, route rules, storage and so on. |
+| Option                         | Default              |                                                                                                                             |
+| ------------------------------ | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `preset`                       | `'node-server'`      | Any Nitro preset. The `NITRO_PRESET` environment variable wins.                                                             |
+| `compatibilityDate`            | `'latest'`           | Nitro's compatibility date.                                                                                                 |
+| `bodySizeLimit`                | `1073741824` (1 GiB) | Maximum request body in bytes on Node presets. `0` or `Infinity` turns it off.                                              |
+| `experimentalDisableStreaming` | `false`              | Render pages in one chunk instead of streaming.                                                                             |
+| `staticHeaders`                | `false`              | Send the CSP headers of prerendered pages (needs `security.csp`).                                                           |
+| `nitro`                        | `{}`                 | Extra Nitro config, merged over what the adapter sets. Use it for `traceDeps`, `serverDir`, route rules, storage and so on. |
 
 ## From `@astrojs/node`
 
-| `@astrojs/node` | `astro-adapter-nitro` |
-|---|---|
-| `mode: 'standalone'` | `preset: 'node-server'` (default), or `node-cluster` |
-| `mode: 'middleware'`, `handler(req, res, next, locals)` | `preset: 'node-middleware'`, `middleware(req, res)` from `.output/server/index.mjs` |
-| `PORT`, `HOST` | `PORT`/`NITRO_PORT`, `HOST`/`NITRO_HOST` |
-| `SERVER_CERT_PATH`, `SERVER_KEY_PATH` | `NITRO_SSL_CERT`, `NITRO_SSL_KEY` |
-| `ASTRO_NODE_AUTOSTART`, `startServer()` | Not available. Use `node-middleware` to mount the site in your own server. |
-| `dist/client` served by the adapter | Nitro public assets in `.output/public` (`node-middleware` does not serve them: serve them yourself) |
-| Sessions default to the filesystem | Same on Node presets. Other presets need `session.driver`. |
-| Node image endpoint | Astro's generic image endpoint |
+| `@astrojs/node`                                         | `astro-adapter-nitro`                                                                                |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `mode: 'standalone'`                                    | `preset: 'node-server'` (default), or `node-cluster`                                                 |
+| `mode: 'middleware'`, `handler(req, res, next, locals)` | `preset: 'node-middleware'`, `middleware(req, res)` from `.output/server/index.mjs`                  |
+| `PORT`, `HOST`                                          | `PORT`/`NITRO_PORT`, `HOST`/`NITRO_HOST`                                                             |
+| `SERVER_CERT_PATH`, `SERVER_KEY_PATH`                   | `NITRO_SSL_CERT`, `NITRO_SSL_KEY`                                                                    |
+| `ASTRO_NODE_AUTOSTART`, `startServer()`                 | Not available. Use `node-middleware` to mount the site in your own server.                           |
+| `dist/client` served by the adapter                     | Nitro public assets in `.output/public` (`node-middleware` does not serve them: serve them yourself) |
+| Sessions default to the filesystem                      | Same on Node presets. Other presets need `session.driver`.                                           |
+| Node image endpoint                                     | Astro's generic image endpoint                                                                       |
 
 Differences you may notice:
 

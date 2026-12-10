@@ -23,27 +23,58 @@ describe('URL', () => {
     expect((await href({ 'x-forwarded-proto': 'http' })).startsWith('http:')).toBe(true);
   });
   test('return https when the X-Forwarded-Proto header is set to https', async () => {
-    expect((await href({ 'x-forwarded-proto': 'https', host: 'localhost:3000' })).startsWith('https:')).toBe(true);
+    expect((await href({ 'x-forwarded-proto': 'https', host: 'localhost:3000' })).startsWith('https:')).toBe(
+      true
+    );
   });
   test('includes forwarded host and port in the url', async () => {
-    expect(await href({ 'x-forwarded-proto': 'https', 'x-forwarded-host': 'abc.xyz', 'x-forwarded-port': '444', host: 'localhost:3000' })).toBe('https://abc.xyz:444/');
+    expect(
+      await href({
+        'x-forwarded-proto': 'https',
+        'x-forwarded-host': 'abc.xyz',
+        'x-forwarded-port': '444',
+        host: 'localhost:3000',
+      })
+    ).toBe('https://abc.xyz:444/');
   });
   test('accepts port in forwarded host and forwarded port', async () => {
-    expect(await href({ 'x-forwarded-proto': 'https', 'x-forwarded-host': 'abc.xyz:444', 'x-forwarded-port': '444' })).toBe('https://abc.xyz:444/');
+    expect(
+      await href({
+        'x-forwarded-proto': 'https',
+        'x-forwarded-host': 'abc.xyz:444',
+        'x-forwarded-port': '444',
+      })
+    ).toBe('https://abc.xyz:444/');
   });
   test('ignores X-Forwarded-Host that is not allowed', async () => {
-    expect(await href({ 'x-forwarded-proto': 'https', 'x-forwarded-host': 'malicious.example.com', host: 'legitimate.example.com' })).toBe('https://legitimate.example.com/');
+    expect(
+      await href({
+        'x-forwarded-proto': 'https',
+        'x-forwarded-host': 'malicious.example.com',
+        host: 'legitimate.example.com',
+      })
+    ).toBe('https://legitimate.example.com/');
   });
   test('rejects Host when it does not match allowedDomains', async () => {
     expect(new URL(await href({ host: 'attacker.example.net' })).hostname).toBe('localhost');
   });
   test('rejects port in forwarded host when port not in allowedDomains', async () => {
-    expect(await href({ 'x-forwarded-proto': 'https', 'x-forwarded-host': 'abc.xyz:8080', host: 'localhost:3000' })).toBe('https://localhost:3000/');
+    expect(
+      await href({ 'x-forwarded-proto': 'https', 'x-forwarded-host': 'abc.xyz:8080', host: 'localhost:3000' })
+    ).toBe('https://localhost:3000/');
   });
   test('rejects empty X-Forwarded-Host with allowedDomains configured', async () => {
-    expect(await href({ 'x-forwarded-proto': 'https', 'x-forwarded-host': '', host: 'legitimate.example.com' })).toBe('https://legitimate.example.com/');
+    expect(
+      await href({ 'x-forwarded-proto': 'https', 'x-forwarded-host': '', host: 'legitimate.example.com' })
+    ).toBe('https://legitimate.example.com/');
   });
   test('rejects X-Forwarded-Host with path injection attempt', async () => {
-    expect(await href({ 'x-forwarded-proto': 'https', 'x-forwarded-host': 'example.com/admin', host: 'localhost:3000' })).toBe('https://localhost:3000/');
+    expect(
+      await href({
+        'x-forwarded-proto': 'https',
+        'x-forwarded-host': 'example.com/admin',
+        host: 'localhost:3000',
+      })
+    ).toBe('https://localhost:3000/');
   });
 });

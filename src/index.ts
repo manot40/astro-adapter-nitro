@@ -1,7 +1,13 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { AstroAdapter, AstroConfig, AstroIntegration, AstroIntegrationLogger, RouteToHeaders } from 'astro';
+import type {
+  AstroAdapter,
+  AstroConfig,
+  AstroIntegration,
+  AstroIntegrationLogger,
+  RouteToHeaders,
+} from 'astro';
 import { sessionDrivers } from 'astro/config';
 import { createNitroConfig, servesStatic, type AstroBuildContext } from './build/nitro-config.ts';
 import { runNitroBuild } from './build/run-nitro.ts';
@@ -38,7 +44,10 @@ export function getAdapter(options: Pick<ResolvedOptions, 'staticHeaders'>): Ast
   } as AstroAdapter;
 }
 
-function staticHeadersFrom(routeToHeaders: RouteToHeaders | undefined, csp: unknown): AstroBuildContext['staticHeaders'] {
+function staticHeadersFrom(
+  routeToHeaders: RouteToHeaders | undefined,
+  csp: unknown
+): AstroBuildContext['staticHeaders'] {
   if (!routeToHeaders || !csp) return [];
   const result: AstroBuildContext['staticHeaders'] = [];
   for (const [pathname, { headers }] of routeToHeaders.entries()) {
@@ -53,7 +62,11 @@ export default function createIntegration(userOptions?: UserOptions): AstroInteg
   let config: AstroConfig | undefined;
   let routeToHeaders: RouteToHeaders | undefined;
 
-  async function buildOutput(cfg: AstroConfig, pages: { pathname: string }[], logger: AstroIntegrationLogger) {
+  async function buildOutput(
+    cfg: AstroConfig,
+    pages: { pathname: string }[],
+    logger: AstroIntegrationLogger
+  ) {
     const root = fileURLToPath(cfg.root);
     const clientDir = fileURLToPath(cfg.build.client);
     const serverDir = fileURLToPath(cfg.build.server);
@@ -101,7 +114,9 @@ export default function createIntegration(userOptions?: UserOptions): AstroInteg
                 : path.relative(fileURLToPath(initial.root), absBase).split(path.sep).join('/');
             session = { driver: sessionDrivers.fsLite({ base }), cookie: session?.cookie, ttl: session?.ttl };
           } else if (session) {
-            logger.warn(`Sessions need a driver on preset ${options.preset}. Set session.driver in your Astro config.`);
+            logger.warn(
+              `Sessions need a driver on preset ${options.preset}. Set session.driver in your Astro config.`
+            );
           }
         }
 

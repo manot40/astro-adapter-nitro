@@ -62,7 +62,11 @@ function guardStream(response: Response, done: () => void): Response {
       return reader.cancel(reason).catch(() => {});
     },
   });
-  return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
 }
 
 async function fetch(incoming: Request): Promise<Response> {
@@ -101,7 +105,7 @@ async function fetch(incoming: Request): Promise<Response> {
         clientAddress,
         waitUntil,
         prerenderedErrorPageFetch,
-      }),
+      })
     );
     return guardStream(response, cleanup);
   } catch (error) {

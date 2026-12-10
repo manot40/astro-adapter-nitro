@@ -16,7 +16,7 @@ export async function buildFixture(
   name: string,
   options: UserOptions = {},
   variant = 'default',
-  inline: Record<string, unknown> = {},
+  inline: Record<string, unknown> = {}
 ): Promise<{ root: string; outputDir: string }> {
   const root = fixtureRoot(name);
   const outDir = `./dist/${variant}/`;
@@ -27,10 +27,15 @@ export async function buildFixture(
     ...inline,
     adapter: createIntegration({
       ...options,
-      nitro: { ...options.nitro, output: { dir: `./.output/${variant}`, ...options.nitro?.output } } as UserOptions['nitro'],
+      nitro: {
+        ...options.nitro,
+        output: { dir: `./.output/${variant}`, ...options.nitro?.output },
+      } as UserOptions['nitro'],
     }),
   } as Parameters<typeof build>[0]);
-  const info = JSON.parse(await readFile(new URL(`${outDir}astro-adapter-nitro.json`, `file://${root}`), 'utf8'));
+  const info = JSON.parse(
+    await readFile(new URL(`${outDir}astro-adapter-nitro.json`, `file://${root}`), 'utf8')
+  );
   return { root, outputDir: info.outputDir };
 }
 
@@ -44,7 +49,10 @@ export async function freePort(): Promise<number> {
   });
 }
 
-export async function startNodeServer(outputDir: string, opts: { cwd?: string } = {}): Promise<{ url: string; output: () => string; stop(): Promise<void> }> {
+export async function startNodeServer(
+  outputDir: string,
+  opts: { cwd?: string } = {}
+): Promise<{ url: string; output: () => string; stop(): Promise<void> }> {
   const port = await freePort();
   const env: NodeJS.ProcessEnv = { ...process.env, PORT: String(port), HOST: '127.0.0.1' };
   delete env.NITRO_PORT;
@@ -84,16 +92,18 @@ export async function startNodeServer(outputDir: string, opts: { cwd?: string } 
 /** A raw request, for paths `fetch` would normalize or reject. */
 export function rawGet(url: string, path: string, headers: Record<string, string> = {}) {
   const { hostname, port } = new URL(url);
-  return new Promise<{ status: number; headers: http.IncomingHttpHeaders; body: string }>((resolve, reject) => {
-    const req = http.request({ hostname, port, path, method: 'GET', headers }, (res) => {
-      let body = '';
-      res.setEncoding('utf8');
-      res.on('data', (c) => (body += c));
-      res.on('end', () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body }));
-    });
-    req.on('error', reject);
-    req.end();
-  });
+  return new Promise<{ status: number; headers: http.IncomingHttpHeaders; body: string }>(
+    (resolve, reject) => {
+      const req = http.request({ hostname, port, path, method: 'GET', headers }, (res) => {
+        let body = '';
+        res.setEncoding('utf8');
+        res.on('data', (c) => (body += c));
+        res.on('end', () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body }));
+      });
+      req.on('error', reject);
+      req.end();
+    }
+  );
 }
 
 /** Builds a fixture on `node-server` and starts it. */
@@ -101,11 +111,17 @@ export async function serveFixture(
   name: string,
   inline: Record<string, unknown> = {},
   options: UserOptions = {},
-  variant = 'default',
+  variant = 'default'
 ) {
   const { outputDir, root } = await buildFixture(name, options, variant, inline);
   const server = await startNodeServer(outputDir);
-  return { ...server, outputDir, root, fetch: (path: string, init?: RequestInit) => fetch(`${server.url}${path}`, { redirect: 'manual', ...init }) };
+  return {
+    ...server,
+    outputDir,
+    root,
+    fetch: (path: string, init?: RequestInit) =>
+      fetch(`${server.url}${path}`, { redirect: 'manual', ...init }),
+  };
 }
 
 /** Sends the request line as is (like `curl --path-as-is`). */

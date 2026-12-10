@@ -20,7 +20,7 @@ describe('aborted requests', () => {
     const socket = connect(Number(port), '127.0.0.1');
     await new Promise<void>((resolve) => socket.once('connect', () => resolve()));
     socket.write(
-      `POST / HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nContent-Type: application/json\r\nContent-Length: 1000000\r\nConnection: close\r\n\r\n{"partial":`,
+      `POST / HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nContent-Type: application/json\r\nContent-Length: 1000000\r\nConnection: close\r\n\r\n{"partial":`
     );
     for (let i = 0; i < 100 && !s.output().slice(start).includes('reading-json-body'); i++) await wait(50);
     expect(s.output().slice(start)).toContain('reading-json-body');
@@ -36,7 +36,12 @@ describe('aborted requests', () => {
 describe('Assets', () => {
   let s: Served;
   beforeAll(async () => {
-    s = await serveFixture('node/image', { output: 'server', vite: { build: { assetsInlineLimit: 0 } }, outDir: './dist/assets/' }, {}, 'assets');
+    s = await serveFixture(
+      'node/image',
+      { output: 'server', vite: { build: { assetsInlineLimit: 0 } }, outDir: './dist/assets/' },
+      {},
+      'assets'
+    );
   });
   afterAll(() => s?.stop());
 
@@ -48,6 +53,7 @@ describe('Assets', () => {
     expect(ok.headers.get('cache-control')).toContain('immutable');
     const res = await s.fetch(file!, { headers: { 'if-match': 'xxx' } });
     expect(res.status).not.toBe(500);
-    if (res.status !== 200) expect(res.headers.get('cache-control')).not.toBe('public, max-age=31536000, immutable');
+    if (res.status !== 200)
+      expect(res.headers.get('cache-control')).not.toBe('public, max-age=31536000, immutable');
   });
 });

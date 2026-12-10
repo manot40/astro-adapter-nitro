@@ -3,7 +3,11 @@ import { resolveStaticRedirect } from '../../src/runtime/static-redirect.ts';
 import type { StaticRedirectData } from '../../src/build/stage.ts';
 
 const data = (over: Partial<StaticRedirectData> = {}): StaticRedirectData => ({
-  base: '/', trailingSlash: 'never', buildFormat: 'directory', pages: ['/', '/about', '/blog/post'], ...over,
+  base: '/',
+  trailingSlash: 'never',
+  buildFormat: 'directory',
+  pages: ['/', '/about', '/blog/post'],
+  ...over,
 });
 
 test('never strips the slash and keeps the query', () => {
@@ -13,16 +17,22 @@ test('never strips the slash and keeps the query', () => {
 
 test('always adds the slash', () => {
   expect(resolveStaticRedirect('GET', '/about', '', data({ trailingSlash: 'always' }))).toBe('/about/');
-  expect(resolveStaticRedirect('GET', '/about', '?x', data({ trailingSlash: 'always', buildFormat: 'file' }))).toBe('/about/?x');
+  expect(
+    resolveStaticRedirect('GET', '/about', '?x', data({ trailingSlash: 'always', buildFormat: 'file' }))
+  ).toBe('/about/?x');
 });
 
 test('base is kept', () => {
   const d = data({ base: '/docs' });
   expect(resolveStaticRedirect('GET', '/docs/about/', '', d)).toBe('/docs/about');
   expect(resolveStaticRedirect('GET', '/docs/', '', d)).toBe('/docs');
-  expect(resolveStaticRedirect('GET', '/docs', '', data({ base: '/docs', trailingSlash: 'always' }))).toBe('/docs/');
+  expect(resolveStaticRedirect('GET', '/docs', '', data({ base: '/docs', trailingSlash: 'always' }))).toBe(
+    '/docs/'
+  );
   expect(resolveStaticRedirect('GET', '/docs', '', d)).toBeUndefined();
-  expect(resolveStaticRedirect('GET', '/docs/', '', data({ base: '/docs', trailingSlash: 'always' }))).toBeUndefined();
+  expect(
+    resolveStaticRedirect('GET', '/docs/', '', data({ base: '/docs', trailingSlash: 'always' }))
+  ).toBeUndefined();
   expect(resolveStaticRedirect('GET', '/about/', '', d)).toBeUndefined();
   expect(resolveStaticRedirect('GET', '/docsabout/', '', d)).toBeUndefined();
 });
