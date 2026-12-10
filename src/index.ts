@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { AstroAdapter, AstroConfig, AstroIntegration, RouteToHeaders } from 'astro';
+import type { AstroAdapter, AstroConfig, AstroIntegration, AstroIntegrationLogger, RouteToHeaders } from 'astro';
 import { sessionDrivers } from 'astro/config';
 import { createNitroConfig, servesStatic, type AstroBuildContext } from './build/nitro-config.ts';
 import { runNitroBuild } from './build/run-nitro.ts';
@@ -52,6 +52,39 @@ export default function createIntegration(userOptions?: UserOptions): AstroInteg
   const options = resolveOptions(userOptions);
   let config: AstroConfig | undefined;
   let routeToHeaders: RouteToHeaders | undefined;
+
+  async function buildOutput(cfg: AstroConfig, pages: { pathname: string }[], logger: AstroIntegrationLogger) {
+    const root = fileURLToPath(cfg.root);
+    const clientDir = fileURLToPath(cfg.build.client);
+    const serverDir = fileURLToPath(cfg.build.server);
+    const stagedPagesDir = fileURLToPath(new URL('astro-adapter-nitro/pages/', cfg.cacheDir));
+
+    const staticData = await stageBuild({
+      clientDir,
+      stagedPagesDir,
+      pages,
+      base: cfg.base,
+      trailingSlash: cfg.trailingSlash,
+      buildFormat: cfg.build.format,
+    });
+    const nitroConfig = createNitroConfig(options, {
+      root,
+      base: cfg.base,
+      serverEntry: path.join(serverDir, cfg.build.serverEntry || 'entry.mjs'),
+      clientDir,
+      nitroPlugin: fileURLToPath(new URL('./runtime/nitro-plugin.mjs', import.meta.url)),
+      assetsDir: cfg.build.assets,
+      staticHeaders: options.staticHeaders ? staticHeadersFrom(routeToHeaders, cfg.security.csp) : [],
+    });
+    const { outputDir } = await runNitroBuild(nitroConfig, staticData, stagedPagesDir, logger);
+    const info: OutputInfo = {
+      outputDir,
+      rootDir: root,
+      staticRedirects: servesStatic(options) ? staticData : undefined,
+    };
+    await writeFile(new URL(OUTPUT_INFO_FILE, cfg.outDir), JSON.stringify(info));
+    logger.info(`Nitro output written to ${path.relative(root, outputDir) || outputDir}`);
+  }
 
   return {
     name: NAME,
@@ -105,38 +138,22 @@ export default function createIntegration(userOptions?: UserOptions): AstroInteg
       'astro:build:generated': ({ routeToHeaders: headers }) => {
         routeToHeaders = headers;
       },
-      'astro:build:done': async ({ pages, logger }) => {
+      'astro:build:done': ({ pages }) => {
         if (!config) return;
-        const root = fileURLToPath(config.root);
-        const clientDir = fileURLToPath(config.build.client);
-        const serverDir = fileURLToPath(config.build.server);
-        const stagedPagesDir = fileURLToPath(new URL('astro-adapter-nitro/pages/', config.cacheDir));
-
-        const staticData = await stageBuild({
-          clientDir,
-          stagedPagesDir,
-          pages,
-          base: config.base,
-          trailingSlash: config.trailingSlash,
-          buildFormat: config.build.format,
+        const done = config;
+        // Astro puts the adapter first and runs astro:build:done in list order, so
+        // integrations such as @astrojs/sitemap or Pagefind write to dist/client after
+        // this hook. Append a last integration and build Nitro from there: Astro's loop
+        // also visits entries added while it runs (pinned by "integrations after the
+        // adapter" in test/integration/node-server.test.ts).
+        done.integrations.push({
+          name: 'astro-adapter-nitro:output',
+          hooks: {
+            'astro:build:done': async ({ logger }) => {
+              await buildOutput(done, pages, logger);
+            },
+          },
         });
-        const nitroConfig = createNitroConfig(options, {
-          root,
-          base: config.base,
-          serverEntry: path.join(serverDir, config.build.serverEntry || 'entry.mjs'),
-          clientDir,
-          nitroPlugin: fileURLToPath(new URL('./runtime/nitro-plugin.mjs', import.meta.url)),
-          assetsDir: config.build.assets,
-          staticHeaders: options.staticHeaders ? staticHeadersFrom(routeToHeaders, config.security.csp) : [],
-        });
-        const { outputDir } = await runNitroBuild(nitroConfig, staticData, stagedPagesDir, logger);
-        const info: OutputInfo = {
-          outputDir,
-          rootDir: root,
-          staticRedirects: servesStatic(options) ? staticData : undefined,
-        };
-        await writeFile(new URL(OUTPUT_INFO_FILE, config.outDir), JSON.stringify(info));
-        logger.info(`Nitro output written to ${path.relative(root, outputDir) || outputDir}`);
       },
     },
   };

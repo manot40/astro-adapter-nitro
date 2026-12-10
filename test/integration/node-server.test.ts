@@ -113,6 +113,41 @@ describe('basic fixture on node-server', () => {
   });
 });
 
+describe('integrations after the adapter', () => {
+  let server: Server;
+  beforeAll(async () => {
+    const { writeFile, readFile } = await import('node:fs/promises');
+    const writer = (name: string, file: string) => ({
+      name,
+      hooks: {
+        'astro:build:done': async ({ dir }: { dir: URL }) => {
+          await writeFile(new URL(file, dir), name);
+          // Like an HTML minifier: rewrite a prerendered page after the build.
+          const page = new URL('about/index.html', dir);
+          await writeFile(page, (await readFile(page, 'utf8')).replace('</body>', `<!--${name}--></body>`));
+        },
+      },
+    });
+    const { outputDir } = await buildFixture('basic', {}, 'late-integrations', {
+      integrations: [
+        writer('late-writer', 'late.txt'),
+        // Like Starlight adding @astrojs/sitemap: an integration added from config:setup.
+        { name: 'adds-one', hooks: { 'astro:config:setup': ({ updateConfig }: any) => updateConfig({ integrations: [writer('added-writer', 'added.txt')] }) } },
+      ],
+    });
+    server = await startNodeServer(outputDir);
+  });
+  afterAll(() => server?.stop());
+
+  test('files written by later astro:build:done hooks are in the Nitro output', async () => {
+    expect(await (await fetch(`${server.url}/late.txt`)).text()).toBe('late-writer');
+    expect(await (await fetch(`${server.url}/added.txt`)).text()).toBe('added-writer');
+    const about = await (await fetch(`${server.url}/about`)).text();
+    expect(about).toContain('<!--late-writer-->');
+    expect(about).toContain('<!--added-writer-->');
+  });
+});
+
 describe('custom build.assets', () => {
   let server: Server;
   beforeAll(async () => {
