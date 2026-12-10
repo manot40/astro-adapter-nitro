@@ -2,7 +2,6 @@ import { join } from 'node:path';
 import type { NitroConfig } from 'nitro/types';
 import type { ResolvedOptions } from '../types.ts';
 
-export const PAGES_ASSET_BASE = 'astro-adapter-nitro-pages';
 const IMMUTABLE_MAX_AGE = 31536000;
 
 export interface AstroBuildContext {
@@ -13,8 +12,6 @@ export interface AstroBuildContext {
   serverEntry: string;
   /** Astro's client output (`dist/client`). */
   clientDir: string;
-  /** Folder holding the staged `404.html` / `500.html`. */
-  stagedPagesDir: string;
   /** Absolute path of the adapter's Nitro runtime plugin. */
   nitroPlugin: string;
   staticHeaders: Array<{ pathname: string; headers: Array<{ key: string; value: string }> }>;
@@ -58,7 +55,6 @@ export function createNitroConfig(options: ResolvedOptions, ctx: AstroBuildConte
       { dir: join(ctx.clientDir, '_astro'), baseURL: joinURL(base, '_astro'), maxAge: IMMUTABLE_MAX_AGE },
       ...(user.publicAssets ?? []),
     ],
-    serverAssets: [{ baseName: PAGES_ASSET_BASE, dir: ctx.stagedPagesDir }, ...(user.serverAssets ?? [])],
     plugins: [ctx.nitroPlugin, ...(user.plugins ?? [])],
     routeRules,
   };

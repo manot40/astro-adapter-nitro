@@ -7,7 +7,6 @@ const ctx = (over: Partial<AstroBuildContext> = {}): AstroBuildContext => ({
   base: '/',
   serverEntry: '/site/dist/server/entry.mjs',
   clientDir: '/site/dist/client',
-  stagedPagesDir: '/site/node_modules/.astro-adapter-nitro/pages',
   nitroPlugin: '/pkg/dist/runtime/nitro-plugin.mjs',
   staticHeaders: [],
   ...over,
@@ -44,7 +43,6 @@ test('user nitro options merge but cannot drop adapter entries', () => {
   expect(config.serverEntry).toEqual({ handler: '/site/dist/server/entry.mjs' });
   expect(config.noPublicDir).toBe(true);
   expect(config.plugins).toEqual(['/pkg/dist/runtime/nitro-plugin.mjs', './x.ts']);
-  expect(config.serverAssets?.[0]?.baseName).toBe('astro-adapter-nitro-pages');
 });
 
 test('user route rules merge with header rules', () => {
