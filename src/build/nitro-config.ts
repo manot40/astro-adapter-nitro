@@ -3,6 +3,8 @@ import type { NitroConfig } from 'nitro/types';
 import type { ResolvedOptions } from '../types.ts';
 
 const IMMUTABLE_MAX_AGE = 31536000;
+/** Dotfiles are not served, except under `.well-known`, as in `@astrojs/node`. */
+export const DOTFILE_IGNORE = ['**/.!(well-known)', '**/.!(well-known)/**'];
 
 export interface AstroBuildContext {
   root: string;
@@ -50,7 +52,7 @@ export function createNitroConfig(options: ResolvedOptions, ctx: AstroBuildConte
     compatibilityDate: options.compatibilityDate as NitroConfig['compatibilityDate'],
     serverEntry: { handler: ctx.serverEntry },
     publicAssets: [
-      { dir: ctx.clientDir, baseURL: base, fallthrough: true },
+      { dir: ctx.clientDir, baseURL: base, fallthrough: true, ignore: DOTFILE_IGNORE },
       { dir: join(ctx.clientDir, '_astro'), baseURL: joinURL(base, '_astro'), maxAge: IMMUTABLE_MAX_AGE },
       ...(user.publicAssets ?? []),
     ],

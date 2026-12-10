@@ -22,7 +22,7 @@ test('sets serverEntry, preset and rootDir', () => {
 
 test('serves /_astro immutable under base', () => {
   const config = createNitroConfig(resolveOptions({}), ctx({ base: '/docs' }));
-  expect(config.publicAssets?.[0]).toEqual({ dir: '/site/dist/client', baseURL: '/docs', fallthrough: true });
+  expect(config.publicAssets?.[0]).toEqual({ dir: '/site/dist/client', baseURL: '/docs', fallthrough: true, ignore: ['**/.!(well-known)', '**/.!(well-known)/**'] });
   expect(config.publicAssets?.[1]).toEqual({ dir: '/site/dist/client/_astro', baseURL: '/docs/_astro', maxAge: 31536000 });
 });
 
