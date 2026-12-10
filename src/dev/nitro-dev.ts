@@ -28,11 +28,20 @@ export async function setupNitroDev(
     compatibilityDate: options.compatibilityDate as never,
   });
   const devServer = createDevServer(nitro);
-  await prepare(nitro);
-  await build(nitro);
+  try {
+    await prepare(nitro);
+    await build(nitro);
+  } catch (error) {
+    await devServer.close().catch(() => {});
+    await nitro.close();
+    throw error;
+  }
 
+  // The request target as a path (no URL parsing: `//x` is a path here, not a host).
   const matches = (method: string | undefined, url: string | undefined) => {
-    const pathname = new URL(url ?? '/', 'http://localhost').pathname;
+    const target = url ?? '/';
+    const end = target.search(/[?#]/);
+    const pathname = end === -1 ? target : target.slice(0, end);
     return nitro.routing.routes.match(method ?? 'GET', pathname) !== undefined;
   };
 
@@ -44,13 +53,26 @@ export async function setupNitroDev(
       .catch(next);
   });
 
-  server.httpServer?.on('upgrade', (req: IncomingMessage, socket: Socket, head: Buffer) => {
+  const onUpgrade = (req: IncomingMessage, socket: Socket, head: Buffer) => {
     if (matches(req.method, req.url)) void devServer.upgrade(req, socket, head);
-  });
+  };
+  server.httpServer?.on('upgrade', onUpgrade);
 
-  server.httpServer?.once('close', () => {
-    void devServer.close().then(() => nitro.close());
-  });
+  let closed = false;
+  const close = async () => {
+    if (closed) return;
+    closed = true;
+    server.httpServer?.off('upgrade', onUpgrade);
+    await devServer.close().catch(() => {});
+    await nitro.close();
+  };
+  server.httpServer?.once('close', () => void close());
+  // Without an HTTP server (Vite middleware mode), close with Vite.
+  const viteClose = server.close.bind(server);
+  server.close = async () => {
+    await close();
+    return viteClose();
+  };
 
   logger.info(`Nitro routes from ${options.nitro.serverDir} are served in dev`);
 }

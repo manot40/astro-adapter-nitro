@@ -88,9 +88,45 @@ describe('basic fixture on node-server', () => {
     expect((await res.text()).trim()).toBe('robots');
   });
 
+  test('keep-alive connections do not accumulate listeners', async () => {
+    const http = await import('node:http');
+    const agent = new http.Agent({ keepAlive: true, maxSockets: 1 });
+    const { port } = new URL(server.url);
+    try {
+      for (let i = 0; i < 30; i++) {
+        await new Promise<void>((resolve, reject) => {
+          http.get({ host: '127.0.0.1', port, path: '/ssr', agent }, (res) => {
+            res.resume();
+            res.on('end', resolve);
+          }).on('error', reject);
+        });
+      }
+    } finally {
+      agent.destroy();
+    }
+    expect(server.output()).not.toContain('MaxListenersExceededWarning');
+  });
+
   test('static CSP header', async () => {
     const res = await fetch(`${server.url}/about`);
     expect(res.headers.get('content-security-policy')).toContain('script-src');
+  });
+});
+
+describe('custom build.assets', () => {
+  let server: Server;
+  beforeAll(async () => {
+    const { outputDir } = await buildFixture('basic', {}, 'assets-dir', { build: { assets: 'static', inlineStylesheets: 'never' }, outDir: './dist/assets-dir/' });
+    server = await startNodeServer(outputDir);
+  });
+  afterAll(() => server?.stop());
+
+  test('hashed assets under build.assets are immutable', async () => {
+    const html = await (await fetch(`${server.url}/about`)).text();
+    const asset = html.match(/(?:href|src)="(\/static\/[^"]+\.(?:css|js))"/)?.[1];
+    expect(asset).toBeDefined();
+    const res = await fetch(`${server.url}${asset}`);
+    expect(res.headers.get('cache-control')).toContain('immutable');
   });
 });
 

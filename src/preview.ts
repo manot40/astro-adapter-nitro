@@ -4,13 +4,15 @@ import type { CreatePreviewServer } from 'astro';
 import { AstroError } from 'astro/errors';
 import { startPreview } from 'nitro/builder';
 import { serve } from 'srvx';
+import { resolveStaticRedirect } from './runtime/static-redirect.ts';
+import type { OutputInfo } from './types.ts';
 
 const OUTPUT_INFO_FILE = 'astro-adapter-nitro.json';
 
-async function readOutputDir(outDir: URL): Promise<string> {
+async function readOutputInfo(outDir: URL): Promise<OutputInfo> {
   const file = new URL(OUTPUT_INFO_FILE, outDir);
   try {
-    return (JSON.parse(await readFile(file, 'utf8')) as { outputDir: string }).outputDir;
+    return JSON.parse(await readFile(file, 'utf8')) as OutputInfo;
   } catch {
     throw new AstroError(
       `Could not find the Nitro output (${fileURLToPath(file)} is missing).`,
@@ -20,16 +22,34 @@ async function readOutputDir(outDir: URL): Promise<string> {
 }
 
 const createPreviewServer: CreatePreviewServer = async (params) => {
-  const outputDir = await readOutputDir(params.outDir);
-  const preview = await startPreview({ rootDir: fileURLToPath(new URL('../', params.outDir)), outputDir });
+  const info = await readOutputInfo(params.outDir);
+  const preview = await startPreview({ rootDir: info.rootDir, outputDir: info.outputDir });
   const hostname = process.env.HOST ?? params.host ?? '0.0.0.0';
-  const server = serve({
-    fetch: preview.fetch as (request: Request) => Response | Promise<Response>,
-    port: params.port,
-    hostname,
-    silent: true,
-  });
-  await server.ready();
+
+  // Nitro's preview serves static files before the server entry runs, so the
+  // adapter's trailing-slash redirects are applied here, as in production.
+  const handler = async (request: Request): Promise<Response> => {
+    const url = new URL(request.url);
+    const location = info.staticRedirects
+      ? resolveStaticRedirect(request.method, url.pathname, url.search, info.staticRedirects)
+      : undefined;
+    if (location) return new Response(null, { status: 301, headers: { location } });
+    const response = await preview.fetch(request as never);
+    if (response.status !== 200 || !params.headers) return response;
+    const headers = new Headers(response.headers);
+    for (const [name, value] of Object.entries(params.headers)) {
+      if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(', ') : String(value));
+    }
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  };
+
+  const server = serve({ fetch: handler, port: params.port, hostname, silent: true });
+  try {
+    await server.ready();
+  } catch (error) {
+    await preview.close();
+    throw error;
+  }
   params.logger.info(`Preview server listening on ${server.url ?? `http://${hostname}:${params.port}`}`);
 
   let resolveClosed!: () => void;

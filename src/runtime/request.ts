@@ -1,4 +1,4 @@
-import { createRequestFromNodeRequest } from 'astro/app/node';
+import { createRequestFromNodeRequest, getAbortControllerCleanup } from 'astro/app/node';
 import type { IncomingMessage } from 'node:http';
 
 type AllowedDomains = NonNullable<NonNullable<Parameters<typeof createRequestFromNodeRequest>[1]>['allowedDomains']>;
@@ -22,7 +22,7 @@ export interface ToAstroRequestOptions {
 export function toAstroRequest(
   request: Request,
   opts: ToAstroRequestOptions,
-): { request: Request; clientAddress: string | undefined } {
+): { request: Request; clientAddress: string | undefined; cleanup: () => void } {
   const nodeReq = (request as SrvxRequest).runtime?.node?.req;
   if (nodeReq) {
     return {
@@ -33,7 +33,10 @@ export function toAstroRequest(
       }),
       // Astro stores the (forwarded or socket) client address on the request itself.
       clientAddress: undefined,
+      // Removes the socket `close` listener Astro added; `@astrojs/node` runs it when
+      // the response finishes. Without it, keep-alive sockets collect listeners.
+      cleanup: () => getAbortControllerCleanup(nodeReq)?.(),
     };
   }
-  return { request, clientAddress: (request as SrvxRequest).ip };
+  return { request, clientAddress: (request as SrvxRequest).ip, cleanup: () => {} };
 }

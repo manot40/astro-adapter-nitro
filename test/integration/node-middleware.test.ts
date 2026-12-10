@@ -38,3 +38,12 @@ test('unknown path renders 404.astro', async () => {
   expect(res.status).toBe(404);
   expect(await res.text()).toContain('custom-404-marker');
 });
+
+test('trailing slash is Astro core\'s redirect, not the static plugin', async () => {
+  // The adapter adds no static redirect plugin on this preset (unit test
+  // "no redirect plugin when the preset serves no static files"); Astro itself still
+  // applies trailingSlash to every path. The host server serves /about.
+  const res = await fetch(`${url}/about/?a=1`, { redirect: 'manual' });
+  expect(res.status).toBe(301);
+  expect(res.headers.get('location')).toBe('/about?a=1');
+});

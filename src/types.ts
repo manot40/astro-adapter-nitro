@@ -1,4 +1,5 @@
 import type { NitroConfig } from 'nitro/types';
+import type { StaticRedirectData } from './build/stage.ts';
 
 export interface UserOptions {
   /** Nitro preset. Defaults to `node-server`; the `NITRO_PRESET` env var wins. */
@@ -26,4 +27,12 @@ export interface RuntimeConfig {
   bodySizeLimit: number | undefined;
   experimentalDisableStreaming: boolean;
   port: number;
+}
+
+/** `<outDir>/astro-adapter-nitro.json`, written by the build and read by `astro preview`. */
+export interface OutputInfo {
+  outputDir: string;
+  rootDir: string;
+  /** Present when the output serves static files and applies trailing-slash redirects. */
+  staticRedirects?: StaticRedirectData;
 }

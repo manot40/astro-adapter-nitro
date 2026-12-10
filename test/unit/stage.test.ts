@@ -44,11 +44,16 @@ test('file format gets index.html copies', async () => {
   await put('blog/post.html', 'post');
   await put('index.html');
   await put('404.html');
-  await stageBuild(input({ buildFormat: 'file' }));
+  await put('from-public.html');
+  await stageBuild(input({
+    buildFormat: 'file',
+    pages: [{ pathname: '' }, { pathname: 'about' }, { pathname: 'blog/post' }, { pathname: '404' }],
+  }));
   expect(await readFile(join(clientDir, 'about/index.html'), 'utf8')).toBe('about');
   expect(await readFile(join(clientDir, 'blog/post/index.html'), 'utf8')).toBe('post');
   expect(existsSync(join(clientDir, '404/index.html'))).toBe(false);
   expect(existsSync(join(clientDir, 'index/index.html'))).toBe(false);
+  expect(existsSync(join(clientDir, 'from-public/index.html'))).toBe(false);
 });
 
 test('normalizes pages', async () => {

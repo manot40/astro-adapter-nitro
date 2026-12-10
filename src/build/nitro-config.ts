@@ -16,6 +16,8 @@ export interface AstroBuildContext {
   clientDir: string;
   /** Absolute path of the adapter's Nitro runtime plugin. */
   nitroPlugin: string;
+  /** Astro `build.assets`, the folder of hashed assets (`_astro`). */
+  assetsDir: string;
   staticHeaders: Array<{ pathname: string; headers: Array<{ key: string; value: string }> }>;
 }
 
@@ -38,6 +40,16 @@ export function pagePaths(base: string, pathname: string): string[] {
   const page = pathname.replace(/^\/*/, '/').replace(/\/+$/, '');
   if (page === '') return [prefix || '/', `${prefix}/index.html`];
   return [`${prefix}${page}`, `${prefix}${page}/index.html`, `${prefix}${page}.html`];
+}
+
+/**
+ * Whether the output serves static files itself. `node-middleware` does not (the host
+ * server does, as with `@astrojs/node` middleware mode), so the adapter's static
+ * redirects would point at pages it cannot serve.
+ */
+export function servesStatic(options: ResolvedOptions): boolean {
+  if (options.nitro.serveStatic === false) return false;
+  return options.preset.replaceAll('_', '-') !== 'node-middleware';
 }
 
 export function createNitroConfig(options: ResolvedOptions, ctx: AstroBuildContext): NitroConfig {
@@ -67,10 +79,10 @@ export function createNitroConfig(options: ResolvedOptions, ctx: AstroBuildConte
     serverEntry: { handler: ctx.serverEntry },
     publicAssets: [
       { dir: ctx.clientDir, baseURL: base, fallthrough: true, ignore: DOTFILE_IGNORE },
-      { dir: join(ctx.clientDir, '_astro'), baseURL: joinURL(base, '_astro'), maxAge: IMMUTABLE_MAX_AGE },
+      { dir: join(ctx.clientDir, ctx.assetsDir), baseURL: joinURL(base, ctx.assetsDir), maxAge: IMMUTABLE_MAX_AGE },
       ...(user.publicAssets ?? []),
     ],
-    plugins: [ctx.nitroPlugin, ...(user.plugins ?? [])],
+    plugins: [...(servesStatic(options) ? [ctx.nitroPlugin] : []), ...(user.plugins ?? [])],
     routeRules,
   };
 }

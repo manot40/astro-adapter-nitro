@@ -1,6 +1,6 @@
-import { copyFile, mkdir, readdir } from 'node:fs/promises';
+import { copyFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { dirname, join, relative, sep } from 'node:path';
+import { dirname, join } from 'node:path';
 import { normalizeBase } from './nitro-config.ts';
 
 export interface StaticRedirectData {
@@ -28,13 +28,6 @@ export function normalizePagePath(pathname: string): string {
   return `/${trimmed}`;
 }
 
-async function listHtml(dir: string): Promise<string[]> {
-  const entries = await readdir(dir, { recursive: true, withFileTypes: true });
-  return entries
-    .filter((e) => e.isFile() && e.name.endsWith('.html'))
-    .map((e) => join(e.parentPath, e.name));
-}
-
 export async function stageBuild(input: StageInput): Promise<StaticRedirectData> {
   await mkdir(input.stagedPagesDir, { recursive: true });
   for (const code of ERROR_PAGES) {
@@ -44,16 +37,16 @@ export async function stageBuild(input: StageInput): Promise<StaticRedirectData>
     if (source) await copyFile(source, join(input.stagedPagesDir, `${code}.html`));
   }
 
-  if (input.buildFormat !== 'directory' && existsSync(input.clientDir)) {
-    for (const file of await listHtml(input.clientDir)) {
-      const rel = relative(input.clientDir, file).split(sep).join('/');
-      if (rel.startsWith('_astro/')) continue;
-      const name = rel.slice(0, -'.html'.length);
-      if (name === 'index' || name.endsWith('/index') || ERROR_PAGES.includes(name)) continue;
+  if (input.buildFormat !== 'directory') {
+    // Only prerendered pages: an `.html` file copied from `public/` keeps one URL.
+    for (const { pathname } of input.pages) {
+      const name = normalizePagePath(pathname).slice(1);
+      if (name === '' || name.endsWith('/index') || ERROR_PAGES.includes(name)) continue;
+      const source = join(input.clientDir, `${name}.html`);
       const target = join(input.clientDir, name, 'index.html');
-      if (existsSync(target)) continue;
+      if (!existsSync(source) || existsSync(target)) continue;
       await mkdir(dirname(target), { recursive: true });
-      await copyFile(file, target);
+      await copyFile(source, target);
     }
   }
 

@@ -8,6 +8,7 @@ const ctx = (over: Partial<AstroBuildContext> = {}): AstroBuildContext => ({
   serverEntry: '/site/dist/server/entry.mjs',
   clientDir: '/site/dist/client',
   nitroPlugin: '/pkg/dist/runtime/nitro-plugin.mjs',
+  assetsDir: '_astro',
   staticHeaders: [],
   ...over,
 });
@@ -61,4 +62,14 @@ test('user route rules merge with header rules', () => {
   );
   expect(config.routeRules?.['/about']).toEqual({ cache: { maxAge: 60 }, headers: { 'Content-Security-Policy': 'a' } });
   expect(config.routeRules?.['/x']).toEqual({ redirect: '/y' });
+});
+
+test('immutable caching follows build.assets', () => {
+  const config = createNitroConfig(resolveOptions({}), ctx({ assetsDir: 'static' }));
+  expect(config.publicAssets?.[1]).toMatchObject({ dir: '/site/dist/client/static', baseURL: '/static', maxAge: 31536000 });
+});
+
+test('no redirect plugin when the preset serves no static files', () => {
+  expect(createNitroConfig(resolveOptions({ preset: 'node-middleware' }), ctx()).plugins).toEqual([]);
+  expect(createNitroConfig(resolveOptions({ nitro: { serveStatic: false } }), ctx()).plugins).toEqual([]);
 });

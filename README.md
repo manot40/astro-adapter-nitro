@@ -60,6 +60,7 @@ Differences you may notice:
 - **A path outside `base` gets the 404 page.** `@astrojs/node` also served the index at `/` when `base` was set.
 - **A malformed path (`/%E0%A4%A`) is rejected by Nitro's HTTP layer** with a 400 and a JSON body, not the plain-text `Bad request.`.
 - **A default `Content-Type` is spelled `text/plain; charset=utf-8`**, with a space.
+- **On Node presets Astro reads the raw Node request**, as `@astrojs/node` does (for its `allowedDomains`, body limit and client address handling). A Nitro route rule `rewrite` or a Nitro middleware that reads the body does not change what Astro sees.
 
 ## Native and runtime-loaded packages
 
@@ -78,6 +79,8 @@ Set `nitro.serverDir` to use Nitro's own routes (`server/routes/**`) next to Ast
 ```js
 adapter: nitro({ nitro: { serverDir: './server' } }),
 ```
+
+A Nitro catch-all route (`routes/[...].ts`) takes every request, in dev (including Vite's own) and in production.
 
 ## Development
 

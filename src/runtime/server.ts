@@ -17,7 +17,7 @@ const runInContext = installRejectionLogging(logger);
 const prerenderedErrorPageFetch = createErrorPageFetch(async (key) => errorPages[key] ?? null);
 
 function serverPort(): number {
-  const fromEnv = Number(process.env.NITRO_PORT ?? process.env.PORT);
+  const fromEnv = Number(process.env.NITRO_PORT || process.env.PORT);
   return Number.isFinite(fromEnv) && fromEnv > 0 ? fromEnv : config.port;
 }
 
@@ -30,8 +30,11 @@ function text(status: number, body: string): Response {
  * stream, as `@astrojs/node`'s `writeResponse` does, so the client sees a started
  * response that is cut off rather than an empty hang-up.
  */
-function guardStream(response: Response): Response {
-  if (!response.body) return response;
+function guardStream(response: Response, done: () => void): Response {
+  if (!response.body) {
+    done();
+    return response;
+  }
   const reader = response.body.getReader();
   let failure: { error: unknown } | undefined;
   const body = new ReadableStream<Uint8Array>({
@@ -43,15 +46,19 @@ function guardStream(response: Response): Response {
         return controller.error(failure.error);
       }
       try {
-        const { done, value } = await reader.read();
-        if (done) controller.close();
-        else controller.enqueue(value);
+        const chunk = await reader.read();
+        if (chunk.done) {
+          done();
+          controller.close();
+        } else controller.enqueue(chunk.value);
       } catch (error) {
+        done();
         failure = { error };
         controller.enqueue(new TextEncoder().encode('Internal server error'));
       }
     },
     cancel(reason) {
+      done();
       return reader.cancel(reason).catch(() => {});
     },
   });
@@ -67,8 +74,9 @@ async function fetch(incoming: Request): Promise<Response> {
 
   let request: Request;
   let clientAddress: string | undefined;
+  let cleanup: () => void;
   try {
-    ({ request, clientAddress } = toAstroRequest(incoming, {
+    ({ request, clientAddress, cleanup } = toAstroRequest(incoming, {
       allowedDomains: app.getAllowedDomains?.() ?? [],
       bodySizeLimit: config.bodySizeLimit,
       port: serverPort(),
@@ -95,8 +103,9 @@ async function fetch(incoming: Request): Promise<Response> {
         prerenderedErrorPageFetch,
       }),
     );
-    return guardStream(response);
+    return guardStream(response, cleanup);
   } catch (error) {
+    cleanup();
     logger.error(`Could not render ${request.url}\n${error instanceof Error ? error.stack : String(error)}`);
     return text(500, 'Internal Server Error');
   }
