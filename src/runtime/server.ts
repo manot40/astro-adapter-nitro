@@ -25,6 +25,39 @@ function text(status: number, body: string): Response {
   return new Response(body, { status, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 }
 
+/**
+ * When rendering fails mid-stream, send `Internal server error` and then fail the
+ * stream, as `@astrojs/node`'s `writeResponse` does, so the client sees a started
+ * response that is cut off rather than an empty hang-up.
+ */
+function guardStream(response: Response): Response {
+  if (!response.body) return response;
+  const reader = response.body.getReader();
+  let failure: { error: unknown } | undefined;
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      // Fail on the read after the message, one macrotask later: Node holds the first
+      // write of a response until the next tick, and failing now would drop it.
+      if (failure) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        return controller.error(failure.error);
+      }
+      try {
+        const { done, value } = await reader.read();
+        if (done) controller.close();
+        else controller.enqueue(value);
+      } catch (error) {
+        failure = { error };
+        controller.enqueue(new TextEncoder().encode('Internal server error'));
+      }
+    },
+    cancel(reason) {
+      return reader.cancel(reason).catch(() => {});
+    },
+  });
+  return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
+}
+
 async function fetch(incoming: Request): Promise<Response> {
   try {
     decodeURI(new URL(incoming.url).pathname);
@@ -53,7 +86,7 @@ async function fetch(incoming: Request): Promise<Response> {
       routeData = app.match(request);
     }
     const waitUntil = (incoming as { waitUntil?: (p: Promise<unknown>) => void }).waitUntil?.bind(incoming);
-    return await runInContext({ url: request.url, logger }, () =>
+    const response = await runInContext({ url: request.url, logger }, () =>
       app.render(request, {
         addCookieHeader: true,
         routeData,
@@ -62,6 +95,7 @@ async function fetch(incoming: Request): Promise<Response> {
         prerenderedErrorPageFetch,
       }),
     );
+    return guardStream(response);
   } catch (error) {
     logger.error(`Could not render ${request.url}\n${error instanceof Error ? error.stack : String(error)}`);
     return text(500, 'Internal Server Error');

@@ -16,6 +16,7 @@ export async function buildFixture(
   name: string,
   options: UserOptions = {},
   variant = 'default',
+  inline: Record<string, unknown> = {},
 ): Promise<{ root: string; outputDir: string }> {
   const root = fixtureRoot(name);
   const outDir = `./dist/${variant}/`;
@@ -23,6 +24,7 @@ export async function buildFixture(
     root,
     outDir,
     logLevel: 'warn',
+    ...inline,
     adapter: createIntegration({
       ...options,
       nitro: { ...options.nitro, output: { dir: `./.output/${variant}`, ...options.nitro?.output } } as UserOptions['nitro'],
@@ -91,4 +93,16 @@ export function rawGet(url: string, path: string, headers: Record<string, string
     req.on('error', reject);
     req.end();
   });
+}
+
+/** Builds a fixture on `node-server` and starts it. */
+export async function serveFixture(
+  name: string,
+  inline: Record<string, unknown> = {},
+  options: UserOptions = {},
+  variant = 'default',
+) {
+  const { outputDir, root } = await buildFixture(name, options, variant, inline);
+  const server = await startNodeServer(outputDir);
+  return { ...server, outputDir, root, fetch: (path: string, init?: RequestInit) => fetch(`${server.url}${path}`, { redirect: 'manual', ...init }) };
 }
