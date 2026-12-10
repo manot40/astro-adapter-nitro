@@ -14,7 +14,7 @@ const ctx = (over: Partial<AstroBuildContext> = {}): AstroBuildContext => ({
 });
 
 test('sets serverEntry, preset and rootDir', () => {
-  const config = createNitroConfig(resolveOptions({ preset: 'node-middleware' }), ctx());
+  const config = createNitroConfig(resolveOptions({ nitroConfig: { preset: 'node-middleware' } }), ctx());
   expect(config.serverEntry).toEqual({ handler: '/site/dist/server/entry.mjs' });
   expect(config.preset).toBe('node-middleware');
   expect(config.rootDir).toBe('/site');
@@ -69,7 +69,7 @@ test('CSP rules cover the base and .html file paths', () => {
 
 test('user nitro options merge but cannot drop adapter entries', () => {
   const config = createNitroConfig(
-    resolveOptions({ nitro: { traceDeps: ['strtok3*'], serverEntry: false, plugins: ['./x.ts'] } }),
+    resolveOptions({ nitroConfig: { traceDeps: ['strtok3*'], serverEntry: false, plugins: ['./x.ts'] } }),
     ctx()
   );
   expect(config.traceDeps).toEqual(['strtok3*']);
@@ -80,7 +80,7 @@ test('user nitro options merge but cannot drop adapter entries', () => {
 test('user route rules merge with header rules', () => {
   const config = createNitroConfig(
     resolveOptions({
-      nitro: { routeRules: { '/about': { cache: { maxAge: 60 } }, '/x': { redirect: '/y' } } },
+      nitroConfig: { routeRules: { '/about': { cache: { maxAge: 60 } }, '/x': { redirect: '/y' } } },
     }),
     ctx({
       staticHeaders: [{ pathname: '/about', headers: [{ key: 'Content-Security-Policy', value: 'a' }] }],
@@ -103,6 +103,10 @@ test('immutable caching follows build.assets', () => {
 });
 
 test('no redirect plugin when the preset serves no static files', () => {
-  expect(createNitroConfig(resolveOptions({ preset: 'node-middleware' }), ctx()).plugins).toEqual([]);
-  expect(createNitroConfig(resolveOptions({ nitro: { serveStatic: false } }), ctx()).plugins).toEqual([]);
+  expect(
+    createNitroConfig(resolveOptions({ nitroConfig: { preset: 'node-middleware' } }), ctx()).plugins
+  ).toEqual([]);
+  expect(createNitroConfig(resolveOptions({ nitroConfig: { serveStatic: false } }), ctx()).plugins).toEqual(
+    []
+  );
 });

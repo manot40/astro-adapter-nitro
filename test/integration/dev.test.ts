@@ -15,7 +15,7 @@ const astroBin = join(createRequire(import.meta.url).resolve('astro/package.json
 
 const root = fixtureRoot('nitro-routes');
 const routeFile = join(root, 'server/routes/api/hello.ts');
-const nitroOptions = { nitro: { serverDir: './server' } };
+const nitroOptions = { nitroConfig: { serverDir: './server' } };
 
 describe('astro dev with Nitro routes', () => {
   let url: string;

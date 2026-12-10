@@ -27,10 +27,10 @@ export async function buildFixture(
     ...inline,
     adapter: createIntegration({
       ...options,
-      nitro: {
-        ...options.nitro,
-        output: { dir: `./.output/${variant}`, ...options.nitro?.output },
-      } as UserOptions['nitro'],
+      nitroConfig: {
+        ...options.nitroConfig,
+        output: { dir: `./.output/${variant}`, ...options.nitroConfig?.output },
+      } as UserOptions['nitroConfig'],
     }),
   } as Parameters<typeof build>[0]);
   const info = JSON.parse(

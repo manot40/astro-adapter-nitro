@@ -24,17 +24,17 @@ Then start the server from Nitro's output folder instead of `dist/`:
 
 ## Equivalents
 
-| `@astrojs/node`                                                  | `astro-adapter-nitro`                                                                        |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `mode: 'standalone'`                                             | `preset: 'node-server'` (the default), or `'node-cluster'` for one process per CPU           |
-| `mode: 'middleware'`, `handler(req, res, next, locals)`          | `preset: 'node-middleware'`, `middleware(req, res)` exported from `.output/server/index.mjs` |
-| `PORT`, `HOST`                                                   | `PORT` or `NITRO_PORT`, `HOST` or `NITRO_HOST`                                               |
-| `SERVER_CERT_PATH`, `SERVER_KEY_PATH`                            | `NITRO_SSL_CERT`, `NITRO_SSL_KEY` (a file path or the PEM text)                              |
-| `ASTRO_NODE_AUTOSTART`, `startServer()`                          | Not available. Use `node-middleware` to run the site inside your own server.                 |
-| Static files served from `dist/client`                           | Served from `.output/public`. With `node-middleware`, serve that folder yourself.            |
-| Sessions use the filesystem by default                           | The same on Node presets. Other presets need a `session.driver`.                             |
-| `bodySizeLimit`, `experimentalDisableStreaming`, `staticHeaders` | Same names, same defaults.                                                                   |
-| Node image endpoint                                              | Astro's generic image endpoint                                                               |
+| `@astrojs/node`                                                  | `astro-adapter-nitro`                                                                                         |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `mode: 'standalone'`                                             | `nitroConfig: { preset: 'node-server' }` (the default), or `'node-cluster'` for one process per CPU           |
+| `mode: 'middleware'`, `handler(req, res, next, locals)`          | `nitroConfig: { preset: 'node-middleware' }`, `middleware(req, res)` exported from `.output/server/index.mjs` |
+| `PORT`, `HOST`                                                   | `PORT` or `NITRO_PORT`, `HOST` or `NITRO_HOST`                                                                |
+| `SERVER_CERT_PATH`, `SERVER_KEY_PATH`                            | `NITRO_SSL_CERT`, `NITRO_SSL_KEY` (a file path or the PEM text)                                               |
+| `ASTRO_NODE_AUTOSTART`, `startServer()`                          | Not available. Use `node-middleware` to run the site inside your own server.                                  |
+| Static files served from `dist/client`                           | Served from `.output/public`. With `node-middleware`, serve that folder yourself.                             |
+| Sessions use the filesystem by default                           | The same on Node presets. Other presets need a `session.driver`.                                              |
+| `bodySizeLimit`, `experimentalDisableStreaming`, `staticHeaders` | Same names, same defaults.                                                                                    |
+| Node image endpoint                                              | Astro's generic image endpoint                                                                                |
 
 ## Behavior differences
 

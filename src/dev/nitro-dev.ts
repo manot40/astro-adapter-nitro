@@ -25,7 +25,7 @@ export async function setupNitroDev(
     dev: true,
     serverEntry: false,
     preset: 'nitro-dev',
-    compatibilityDate: options.compatibilityDate as never,
+    compatibilityDate: options.compatibilityDate,
   });
   const devServer = createDevServer(nitro);
   try {

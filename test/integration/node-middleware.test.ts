@@ -8,7 +8,11 @@ let server: Server;
 let url: string;
 
 beforeAll(async () => {
-  const { outputDir } = await buildFixture('basic', { preset: 'node-middleware' }, 'middleware');
+  const { outputDir } = await buildFixture(
+    'basic',
+    { nitroConfig: { preset: 'node-middleware' } },
+    'middleware'
+  );
   const mod = await import(pathToFileURL(`${outputDir}/server/index.mjs`).href);
   expect(typeof mod.middleware).toBe('function');
   server = createServer((req, res) =>

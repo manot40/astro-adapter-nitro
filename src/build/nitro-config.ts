@@ -75,7 +75,7 @@ export function createNitroConfig(options: ResolvedOptions, ctx: AstroBuildConte
     rootDir: ctx.root,
     dev: false,
     preset: options.preset,
-    compatibilityDate: options.compatibilityDate as NitroConfig['compatibilityDate'],
+    compatibilityDate: options.compatibilityDate,
     serverEntry: { handler: ctx.serverEntry },
     publicAssets: [
       { dir: ctx.clientDir, baseURL: base, fallthrough: true, ignore: DOTFILE_IGNORE },

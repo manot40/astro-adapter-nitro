@@ -56,7 +56,7 @@ describe('session: false', () => {
     const root = pathToFileURL(resolve('/project') + sep);
     const logs: string[] = [];
     let updated: any;
-    const integration = createIntegration(preset ? { preset } : {});
+    const integration = createIntegration(preset ? { nitroConfig: { preset } } : {});
     await (integration.hooks['astro:config:setup'] as any)({
       command: 'build',
       config: {

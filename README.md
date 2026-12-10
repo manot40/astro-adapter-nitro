@@ -62,13 +62,13 @@ The Nitro build runs after every other integration has finished. Files that inte
 
 ### Deploy somewhere other than Node
 
-Set `preset` to any [Nitro preset](https://nitro.build/deploy):
+Set `nitroConfig.preset` to any [Nitro preset](https://nitro.build/deploy):
 
 ```js
-adapter: nitro({ preset: 'bun' }),
+adapter: nitro({ nitroConfig: { preset: 'bun' } }),
 ```
 
-You can also set the `NITRO_PRESET` environment variable at build time, which takes priority over the option. Your hosting platform may set it for you.
+You can also set the `NITRO_PRESET` environment variable at build time, which takes priority over `nitroConfig.preset`. Your hosting platform may set it for you.
 
 Some things to know:
 
@@ -80,7 +80,7 @@ Some things to know:
 Build with the `node-middleware` preset:
 
 ```js
-adapter: nitro({ preset: 'node-middleware' }),
+adapter: nitro({ nitroConfig: { preset: 'node-middleware' } }),
 ```
 
 `.output/server/index.mjs` then exports a `middleware(req, res)` handler instead of starting a server. This preset doesn't serve static files, so serve `.output/public` yourself, in front of the handler. For example, with Express:
@@ -102,7 +102,7 @@ The handler answers every request it gets. A path that matches no page gets your
 Point Nitro at a server directory:
 
 ```js
-adapter: nitro({ nitro: { serverDir: './server' } }),
+adapter: nitro({ nitroConfig: { serverDir: './server' } }),
 ```
 
 Then add routes with Nitro's file-based routing:
@@ -124,7 +124,7 @@ Nitro bundles your server code and copies the packages it can't bundle. A packag
 
 ```js
 adapter: nitro({
-  nitro: { traceDeps: ['sharp*', '@libsql/*', 'libsql*'] },
+  nitroConfig: { traceDeps: ['sharp*', '@libsql/*', 'libsql*'] },
 }),
 ```
 
@@ -143,25 +143,25 @@ The preview serves the Nitro output the same way production does, including trai
 
 ### Options
 
-| Option                         | Default              | Description                                                                                                                                       |
-| ------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `preset`                       | `'node-server'`      | The Nitro preset to build for. `NITRO_PRESET` takes priority.                                                                                     |
-| `compatibilityDate`            | `'latest'`           | Nitro's compatibility date.                                                                                                                       |
-| `bodySizeLimit`                | `1073741824` (1 GiB) | Largest request body accepted on Node presets, in bytes. `0` or `Infinity` removes the limit.                                                     |
-| `experimentalDisableStreaming` | `false`              | Send each page in one piece instead of streaming it.                                                                                              |
-| `staticHeaders`                | `false`              | Send the Content-Security-Policy headers of prerendered pages. Needs `security.csp` in your Astro config.                                         |
-| `nitro`                        | `{}`                 | Any other [Nitro config](https://nitro.build/config), merged over the adapter's. For example `traceDeps`, `serverDir`, `routeRules` or `storage`. |
+| Option                          | Default              | Description                                                                                                                                                            |
+| ------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bodySizeLimit`                 | `1073741824` (1 GiB) | Largest request body accepted on Node presets, in bytes. `0` or `Infinity` removes the limit.                                                                          |
+| `experimentalDisableStreaming`  | `false`              | Send each page in one piece instead of streaming it.                                                                                                                   |
+| `staticHeaders`                 | `false`              | Send the Content-Security-Policy headers of prerendered pages. Needs `security.csp` in your Astro config.                                                              |
+| `nitroConfig`                   | `{}`                 | [Nitro config](https://nitro.build/config), merged over the adapter's. For example `preset`, `compatibilityDate`, `traceDeps`, `serverDir`, `routeRules` or `storage`. |
+| `nitroConfig.preset`            | `'node-server'`      | The Nitro preset to build for. `NITRO_PRESET` takes priority.                                                                                                          |
+| `nitroConfig.compatibilityDate` | `'latest'`           | Nitro's compatibility date.                                                                                                                                            |
 
 ### Environment variables
 
 These are read by the built server at runtime, unless noted.
 
-| Variable                          | Description                                          |
-| --------------------------------- | ---------------------------------------------------- |
-| `PORT` or `NITRO_PORT`            | Port to listen on. Default `3000`.                   |
-| `HOST` or `NITRO_HOST`            | Address to listen on.                                |
-| `NITRO_SSL_CERT`, `NITRO_SSL_KEY` | Serve HTTPS. Each takes a file path or the PEM text. |
-| `NITRO_PRESET`                    | At build time: the preset, overriding `preset`.      |
+| Variable                          | Description                                                 |
+| --------------------------------- | ----------------------------------------------------------- |
+| `PORT` or `NITRO_PORT`            | Port to listen on. Default `3000`.                          |
+| `HOST` or `NITRO_HOST`            | Address to listen on.                                       |
+| `NITRO_SSL_CERT`, `NITRO_SSL_KEY` | Serve HTTPS. Each takes a file path or the PEM text.        |
+| `NITRO_PRESET`                    | At build time: the preset, overriding `nitroConfig.preset`. |
 
 ## Contributing
 
