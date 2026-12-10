@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
-import { createServer, type AddressInfo } from 'node:net';
+import { connect as netConnect, createServer, type AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { build } from 'astro';
 import createIntegration from '../../dist/index.mjs';
@@ -105,4 +105,22 @@ export async function serveFixture(
   const { outputDir, root } = await buildFixture(name, options, variant, inline);
   const server = await startNodeServer(outputDir);
   return { ...server, outputDir, root, fetch: (path: string, init?: RequestInit) => fetch(`${server.url}${path}`, { redirect: 'manual', ...init }) };
+}
+
+/** Sends the request line as is (like `curl --path-as-is`). */
+export function rawRequest(url: string, target: string): Promise<{ statusLine: string; head: string }> {
+  const { hostname, port } = new URL(url);
+  return new Promise((resolve, reject) => {
+    const socket = netConnect(Number(port), hostname, () => {
+      socket.write(`GET ${target} HTTP/1.1\r\nHost: ${hostname}:${port}\r\nConnection: close\r\n\r\n`);
+    });
+    let data = '';
+    socket.setEncoding('utf8');
+    socket.on('data', (chunk) => (data += chunk));
+    socket.on('error', reject);
+    socket.on('end', () => {
+      const head = data.split('\r\n\r\n')[0] ?? '';
+      resolve({ statusLine: head.split('\r\n')[0] ?? '', head });
+    });
+  });
 }
