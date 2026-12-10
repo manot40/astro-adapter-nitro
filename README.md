@@ -186,9 +186,21 @@ This runs the checks and tests, then:
 1. picks the next version from the commits since the last tag, updates `package.json` and `CHANGELOG.md`
 2. commits, tags `vX.Y.Z` and pushes both
 
-The tag starts the [Release workflow](.github/workflows/release.yml), which tests again, publishes to npm with provenance and creates the GitHub release from `CHANGELOG.md`. A version with a prerelease part (`0.2.0-beta.1`) is published under the `next` dist-tag.
+The tag starts the [Release workflow](.github/workflows/release.yml), which tests again, publishes to npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers) with provenance, and creates the GitHub release from `CHANGELOG.md`. A version with a prerelease part (`0.2.0-beta.1`) is published under the `next` dist-tag. A version that's already on npm is skipped.
 
 To choose the version yourself, pass it: `pnpm release -r 0.1.0`.
+
+#### First release
+
+npm only accepts a trusted publisher for a package that already exists, so publish the first version by hand:
+
+```bash
+npm login
+pnpm pack --out package.tgz
+npm publish ./package.tgz --access public
+```
+
+On npmjs.com, open the package's settings and add a trusted publisher: GitHub Actions, repository `manot40/astro-adapter-nitro`, workflow `release.yml`. Then run `pnpm release -r 0.1.0` to write the changelog and tag the release. The workflow skips the npm step for 0.1.0 and creates the GitHub release.
 
 ## License
 

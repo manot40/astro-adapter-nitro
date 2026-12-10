@@ -40,14 +40,20 @@ jobs:
       # pnpm pack replaces the catalog: and workspace: versions in package.json.
       - run: pnpm pack --out package.tgz
 
+      # Trusted publishing: npm exchanges the workflow's OIDC token, no npm token is
+      # stored. A version that is already on npm (the first one, published by hand to
+      # create the package) is skipped.
       - name: Publish to npm
         run: |
+          name="$(node -p "require('./package.json').name")"
+          version="${GITHUB_REF_NAME#v}"
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "$name@$version is already on npm, skipping"
+            exit 0
+          fi
           tag=latest
-          case "$GITHUB_REF_NAME" in *-*) tag=next ;; esac
+          case "$version" in *-*) tag=next ;; esac
           npm publish ./package.tgz --provenance --access public --tag "$tag"
-        env:
-          # Only needed until trusted publishing is set up on npmjs.com.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Create the GitHub release from CHANGELOG.md
         run: pnpm changelogen gh release "$GITHUB_REF_NAME"
