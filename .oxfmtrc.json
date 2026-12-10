@@ -7,5 +7,5 @@
   "checkIgnorePragma": true,
   "htmlWhitespaceSensitivity": "ignore",
   "sortPackageJson": false,
-  "ignorePatterns": [".astro", ".nitro", ".output", "dist", "test/fixtures"]
+  "ignorePatterns": [".astro", ".nitro", ".output", "dist", "test/fixtures", "CHANGELOG.md"]
 }
