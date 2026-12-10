@@ -1,6 +1,22 @@
 # Changelog
 
 
+## v0.1.1
+
+[compare changes](https://github.com/manot40/astro-adapter-nitro/compare/v0.1.0...v0.1.1)
+
+### 🚀 Enhancements
+
+- ⚠️  Move preset and compatibilityDate into nitroConfig ([7ddd99e](https://github.com/manot40/astro-adapter-nitro/commit/7ddd99e))
+
+### 🏡 Chore
+
+- Exclude CHANGELOG.md from formatting ([237874a](https://github.com/manot40/astro-adapter-nitro/commit/237874a))
+
+#### ⚠️ Breaking Changes
+
+- ⚠️  Move preset and compatibilityDate into nitroConfig ([7ddd99e](https://github.com/manot40/astro-adapter-nitro/commit/7ddd99e))
+
 ## v0.1.0
 
 
