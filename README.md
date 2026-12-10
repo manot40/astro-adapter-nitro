@@ -181,7 +181,7 @@ Releases use [changelogen](https://github.com/unjs/changelogen) and [Conventiona
 pnpm release
 ```
 
-This runs the checks and tests, then:
+This runs the format check, build, typecheck and unit tests (the Release workflow runs the full suite before publishing), then:
 
 1. picks the next version from the commits since the last tag, updates `package.json` and `CHANGELOG.md`
 2. commits, tags `vX.Y.Z` and pushes both

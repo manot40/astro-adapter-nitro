@@ -1,5 +1,4 @@
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -7,13 +6,11 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { buildFixture, fixtureRoot, freePort, startNodeServer } from './helpers.ts';
 
 // `astro dev` runs as its own process: Vite inside Vitest's module runner does not
-// serve Astro pages. `--background` because Astro 7 backgrounds it anyway when it
-// detects an agent, and it is stopped with `astro dev stop`.
-const exec = promisify(execFile);
+// serve Astro pages. `--ignore-lock` keeps it in the foreground: Astro 7 otherwise
+// backgrounds it when it detects an agent, and the background launcher can wait 30 s.
 const cleanEnv = Object.fromEntries(
   Object.entries(process.env).filter(([k]) => !k.startsWith('VITEST') && k !== 'NODE_ENV' && k !== 'TEST')
 );
-const run = (cmd: string, args: string[]) => exec(cmd, args, { env: cleanEnv });
 const astroBin = join(createRequire(import.meta.url).resolve('astro/package.json'), '../bin/astro.mjs');
 
 const root = fixtureRoot('nitro-routes');
@@ -23,37 +20,36 @@ const nitroOptions = { nitro: { serverDir: './server' } };
 describe('astro dev with Nitro routes', () => {
   let url: string;
   let original: string;
+  let dev: ChildProcess | undefined;
+  let output = '';
 
   beforeAll(async () => {
     original = await readFile(routeFile, 'utf8');
     const port = await freePort();
     url = `http://127.0.0.1:${port}`;
-    await run(process.execPath, [astroBin, 'dev', 'stop', '--root', root]).catch(() => {});
-    await run(process.execPath, [
-      astroBin,
-      'dev',
-      '--background',
-      '--root',
-      root,
-      '--port',
-      String(port),
-      '--host',
-      '127.0.0.1',
-    ]);
+    dev = spawn(
+      process.execPath,
+      [astroBin, 'dev', '--ignore-lock', '--root', root, '--port', String(port), '--host', '127.0.0.1'],
+      { env: cleanEnv, stdio: ['ignore', 'pipe', 'pipe'] }
+    );
+    dev.stdout?.on('data', (chunk) => (output += chunk));
+    dev.stderr?.on('data', (chunk) => (output += chunk));
     for (let i = 0; ; i++) {
-      if (i > 300) {
-        const logs = await run(process.execPath, [astroBin, 'dev', 'logs', '--root', root]).catch((e) => e);
-        throw new Error(`astro dev did not start:\n${logs.stdout ?? ''}${logs.stderr ?? ''}`);
-      }
+      if (i > 300 || dev.exitCode !== null) throw new Error(`astro dev did not start:\n${output}`);
       try {
         if ((await fetch(`${url}/`)).status === 200) break;
       } catch {}
       await new Promise((r) => setTimeout(r, 100));
     }
-  });
+  }, 40_000);
   afterAll(async () => {
     await writeFile(routeFile, original);
-    await run(process.execPath, [astroBin, 'dev', 'stop', '--root', root]).catch(() => {});
+    // Wait for it to exit, so the production build below has the fixture to itself.
+    if (dev && dev.exitCode === null) {
+      const exited = new Promise((resolve) => dev!.once('exit', resolve));
+      dev.kill('SIGTERM');
+      await exited;
+    }
   });
 
   test('serves the Nitro route', async () => {
