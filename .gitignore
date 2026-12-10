@@ -1,0 +1,8 @@
+node_modules
+dist
+.output
+.astro
+test/fixtures/*/dist
+test/fixtures/*/.output
+test/fixtures/*/node_modules
+.nitro

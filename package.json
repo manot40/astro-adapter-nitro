@@ -1,0 +1,52 @@
+{
+  "name": "astro-adapter-nitro",
+  "version": "0.1.0",
+  "description": "Astro adapter that builds your site into a Nitro v3 output",
+  "license": "MIT",
+  "type": "module",
+  "keywords": [
+    "astro",
+    "astro-adapter",
+    "withastro",
+    "nitro"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./server": "./dist/runtime/server.mjs",
+    "./preview": "./dist/preview.mjs",
+    "./runtime/nitro-plugin": "./dist/runtime/nitro-plugin.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest run",
+    "test:unit": "vitest run test/unit",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "astro": "^7.4.14",
+    "nitro": "^3.0.261103-rc"
+  },
+  "dependencies": {
+    "srvx": "^1.0.9"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "astro": "7.4.14",
+    "nitro": "3.0.261103-rc",
+    "node-mocks-http": "^1.18.1",
+    "tsdown": "^0.23.9",
+    "typescript": "^7.0.2",
+    "vite": "8.4.1",
+    "vitest": "^5.1.2"
+  }
+}
