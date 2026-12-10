@@ -6,6 +6,7 @@ import { sessionDrivers } from 'astro/config';
 import { createNitroConfig, type AstroBuildContext } from './build/nitro-config.ts';
 import { runNitroBuild } from './build/run-nitro.ts';
 import { stageBuild } from './build/stage.ts';
+import { setupNitroDev } from './dev/nitro-dev.ts';
 import { isNodePreset, resolveOptions } from './options.ts';
 import type { ResolvedOptions, UserOptions } from './types.ts';
 import { createConfigPlugin } from './vite-plugin-config.ts';
@@ -96,6 +97,10 @@ export default function createIntegration(userOptions?: UserOptions): AstroInteg
       'astro:config:done': ({ setAdapter, config: done }) => {
         config = done;
         setAdapter(getAdapter(options));
+      },
+      'astro:server:setup': async ({ server, logger }) => {
+        if (!config) return;
+        await setupNitroDev(server, options, fileURLToPath(config.root), logger);
       },
       'astro:build:generated': ({ routeToHeaders: headers }) => {
         routeToHeaders = headers;
