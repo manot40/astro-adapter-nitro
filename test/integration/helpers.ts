@@ -44,12 +44,13 @@ export async function freePort(): Promise<number> {
   });
 }
 
-export async function startNodeServer(outputDir: string): Promise<{ url: string; output: () => string; stop(): Promise<void> }> {
+export async function startNodeServer(outputDir: string, opts: { cwd?: string } = {}): Promise<{ url: string; output: () => string; stop(): Promise<void> }> {
   const port = await freePort();
   const env: NodeJS.ProcessEnv = { ...process.env, PORT: String(port), HOST: '127.0.0.1' };
   delete env.NITRO_PORT;
   delete env.NITRO_HOST;
   const child = spawn(process.execPath, [`${outputDir}/server/index.mjs`], {
+    cwd: opts.cwd,
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
