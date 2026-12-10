@@ -1,6 +1,6 @@
 {
   "name": "astro-adapter-nitro",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Astro adapter that builds your site into a Nitro v3 output",
   "license": "MIT",
   "repository": {
