@@ -143,25 +143,25 @@ The preview serves the Nitro output the same way production does, including trai
 
 ### Options
 
-| Option                         | Default              | Description                                                                                                       |
-| ------------------------------ | -------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `preset`                       | `'node-server'`      | The Nitro preset to build for. `NITRO_PRESET` takes priority.                                                     |
-| `compatibilityDate`            | `'latest'`           | Nitro's compatibility date.                                                                                       |
-| `bodySizeLimit`                | `1073741824` (1 GiB) | Largest request body accepted on Node presets, in bytes. `0` or `Infinity` removes the limit.                     |
-| `experimentalDisableStreaming` | `false`              | Send each page in one piece instead of streaming it.                                                              |
-| `staticHeaders`                | `false`              | Send the Content-Security-Policy headers of prerendered pages. Needs `security.csp` in your Astro config.         |
+| Option                         | Default              | Description                                                                                                                                       |
+| ------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `preset`                       | `'node-server'`      | The Nitro preset to build for. `NITRO_PRESET` takes priority.                                                                                     |
+| `compatibilityDate`            | `'latest'`           | Nitro's compatibility date.                                                                                                                       |
+| `bodySizeLimit`                | `1073741824` (1 GiB) | Largest request body accepted on Node presets, in bytes. `0` or `Infinity` removes the limit.                                                     |
+| `experimentalDisableStreaming` | `false`              | Send each page in one piece instead of streaming it.                                                                                              |
+| `staticHeaders`                | `false`              | Send the Content-Security-Policy headers of prerendered pages. Needs `security.csp` in your Astro config.                                         |
 | `nitro`                        | `{}`                 | Any other [Nitro config](https://nitro.build/config), merged over the adapter's. For example `traceDeps`, `serverDir`, `routeRules` or `storage`. |
 
 ### Environment variables
 
 These are read by the built server at runtime, unless noted.
 
-| Variable                         | Description                                          |
-| -------------------------------- | ---------------------------------------------------- |
-| `PORT` or `NITRO_PORT`           | Port to listen on. Default `3000`.                   |
-| `HOST` or `NITRO_HOST`           | Address to listen on.                                |
+| Variable                          | Description                                          |
+| --------------------------------- | ---------------------------------------------------- |
+| `PORT` or `NITRO_PORT`            | Port to listen on. Default `3000`.                   |
+| `HOST` or `NITRO_HOST`            | Address to listen on.                                |
 | `NITRO_SSL_CERT`, `NITRO_SSL_KEY` | Serve HTTPS. Each takes a file path or the PEM text. |
-| `NITRO_PRESET`                   | At build time: the preset, overriding `preset`.      |
+| `NITRO_PRESET`                    | At build time: the preset, overriding `preset`.      |
 
 ## Contributing
 
@@ -172,6 +172,23 @@ pnpm test
 ```
 
 `playground/` has two example sites that use the adapter from this repo: `blog` (a static blog with MDX, RSS and a sitemap) and `hackernews` (on-demand pages fetching an API). The tests in `test/integration/node-parity/` are ported from `@astrojs/node`'s own test suite.
+
+### Releasing
+
+Releases use [changelogen](https://github.com/unjs/changelogen) and [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, ...). From a clean `main`:
+
+```bash
+pnpm release
+```
+
+This runs the checks and tests, then:
+
+1. picks the next version from the commits since the last tag, updates `package.json` and `CHANGELOG.md`
+2. commits, tags `vX.Y.Z` and pushes both
+
+The tag starts the [Release workflow](.github/workflows/release.yml), which tests again, publishes to npm with provenance and creates the GitHub release from `CHANGELOG.md`. A version with a prerelease part (`0.2.0-beta.1`) is published under the `next` dist-tag.
+
+To choose the version yourself, pass it: `pnpm release -r 0.1.0`.
 
 ## License
 
